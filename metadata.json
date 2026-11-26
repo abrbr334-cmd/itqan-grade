@@ -1,0 +1,6 @@
+{
+  "name": "إتقان - أول ثانوي",
+  "description": "منصة المراجعة والأسئلة والاختبارات التفاعلية والملخصات لطلاب الصف الأول الثانوي في السعودية",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

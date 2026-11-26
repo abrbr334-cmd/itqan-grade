@@ -1,0 +1,44 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile with authentication and subscription data",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 256 },
+        "displayName": { "type": "string", "maxLength": 128 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "subscriptionTier": { "type": "string", "maxLength": 32 },
+        "subscriptionStatus": { "type": "string", "maxLength": 32 },
+        "subscriptionEndDate": { "type": "string", "maxLength": 64 },
+        "trialQuestionsUsed": { "type": "number" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["userId", "email"]
+    },
+    "UserProgress": {
+      "title": "UserProgress",
+      "description": "User learning progress, bookmarks, and quiz completions",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "completedLessonIds": { "type": "array" },
+        "bookmarkedLessonIds": { "type": "array" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["userId"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Stores individual user profile and subscription metadata"
+    },
+    "/user_progress/{userId}": {
+      "schema": "UserProgress",
+      "description": "Stores user learning progress and lesson bookmarks"
+    }
+  }
+}
