@@ -64,6 +64,14 @@ test('creator tests use the account external id while sales still require its le
  await f.service.reconcile({event:'sale',saleId});assert.equal((await subscription(f)).status,'active');
  f.sales[saleId].seller_id='another-seller';await assert.rejects(()=>f.service.reconcile({event:'sale',saleId}),/SALE_SELLER_MISMATCH/);
 });
+test('binding uses the canonical checkout email rather than a different purchaser profile email',async()=>{
+ const f=fixture();const {saleId}=await f.start();f.sales[saleId].purchase_email=f.user.email;f.sales[saleId].email='merchant-or-updated-profile@example.test';
+ await f.service.reconcile({event:'sale',saleId});assert.equal((await subscription(f)).status,'active');
+});
+test('a different canonical checkout email is rejected even when the purchaser profile matches',async()=>{
+ const f=fixture();const {saleId}=await f.start();f.sales[saleId].purchase_email='other@example.test';
+ await assert.rejects(()=>f.service.reconcile({event:'sale',saleId}),/CHECKOUT_REFERENCE_MISMATCH/);assert.equal(await subscription(f),undefined);
+});
 test('unverified and unlisted test users cannot create checkout',async()=>{
  const f=fixture();await assert.rejects(()=>f.service.createIntent({...f.user,email_verified:false},'monthly'),/VERIFIED_EMAIL_REQUIRED/);
  await assert.rejects(()=>f.service.createIntent({...f.user,uid:'other'},'monthly'),/TESTER_REQUIRED/);

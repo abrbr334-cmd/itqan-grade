@@ -104,7 +104,8 @@ export class BillingService {
     const intentPath = `${this.c.intents}/${reference}`;
     const intent = await this.store.get(intentPath);
     if (!intent || intent.productId !== plan.productId || intent.planId !== plan.id || intent.mode !== this.mode ||
-      String(original.email).trim().toLowerCase() !== intent.email ||
+      // The immutable checkout/receipt email can differ from the purchaser account's current email.
+      String(original.purchase_email || original.email).trim().toLowerCase() !== intent.email ||
       timestamp(original.created_at) < timestamp(intent.createdAt) - 300000 ||
       timestamp(original.created_at) > timestamp(intent.expiresAt) ||
       (intent.subscriptionId && intent.subscriptionId !== subscriptionId) ||
