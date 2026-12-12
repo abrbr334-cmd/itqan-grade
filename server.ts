@@ -1,3 +1,5 @@
+import { registerBillingWebhooks } from './server/billing/registration';
+import { discoverBillingCatalog } from './server/billing/discovery';
 import 'dotenv/config';
 import { installBillingRoutes } from './server/billing/routes';
 import { billingService, startBillingWorker } from './server/billing/runtime';
@@ -25,10 +27,16 @@ function getCacheKey(prefix: string, data: any): string {
 async function startServer() {
   const app = express();
   const PORT = Number(process.env.PORT) || 3000;
+  let billingWebhookEvents = 0;
 
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
   app.use((_req, res, next) => { res.set('X-Content-Type-Options','nosniff'); res.set('Referrer-Policy','no-referrer'); res.set('X-Frame-Options','DENY'); next(); });
+  try { await discoverBillingCatalog(); }
+  catch {
+    if (process.env.PAYMENTS_MODE === 'live') throw new Error('BILLING_CATALOG_UNAVAILABLE');
+    console.error('Billing catalog unavailable; checkout remains disabled');
+  }
   billingService(); // Fail closed before listening if live configuration is incomplete.
   app.use((req,res,next) => req.path === '/api/billing/gumroad/webhook' ? next() : express.json({limit:'10mb'})(req,res,next));
   installBillingRoutes(app, billingService, requestUser);
@@ -84,6 +92,8 @@ async function startServer() {
       hasApiKey: Boolean(process.env.GEMINI_API_KEY),
       model: AI_MODEL,
       cloudStreakReady: adminConfigured,
+      billingConfigured: Boolean(billingService()?.config.configured),
+      billingWebhookEvents,
       time: new Date().toISOString(),
     });
   });
@@ -401,6 +411,12 @@ ${text}
   startBillingWorker();
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`Server running on http://localhost:${PORT}`);
+    const billing = billingService();
+    if (process.env.GUMROAD_AUTO_REGISTER_WEBHOOKS === 'true' && billing?.config.configured) {
+      void registerBillingWebhooks(billing, process.env.APP_BASE_URL || '').then(result => {
+        billingWebhookEvents = result.events; console.log('Gumroad webhook subscriptions ready');
+      }).catch(() => console.error('Gumroad webhook registration requires attention'));
+    }
   });
 }
 

@@ -1,9 +1,11 @@
+import { discoverBillingCatalog } from '../server/billing/discovery';
 import 'dotenv/config';
 import { billingService } from '../server/billing/runtime';
 import { EVENTS } from '../server/billing/service';
 import { GumroadGateway } from '../server/billing/gumroad';
 import { syncSales } from '../server/billing/sync';
 async function main() {
+  await discoverBillingCatalog();
   const s=billingService();
   if(!s?.config.configured) throw new Error('BILLING_NOT_CONFIGURED');
   const command=process.argv[2];
