@@ -85,11 +85,15 @@ export class BillingService {
       sales.push(...batch);
     }
     sales.forEach((s, i) => {
-      if (!s || s.id !== ids[i] || s.seller_id !== this.config.sellerId || s.product_id !== plan.productId ||
-        s.subscription_id !== subscriptionId || (s.subscription_duration && s.subscription_duration !== 'monthly') ||
-        (s.recurrence && s.recurrence !== 'monthly') || Number(s.quantity) !== 1 ||
-        !Number.isSafeInteger(Number(s.price)) || Number(s.price) <= 0 || (truth(s.is_gift_receiver_purchase) || truth(s.is_gift_sender_purchase) || truth(s.is_preorder_authorization)))
-        throw new BillingError('SALE_VERIFICATION_FAILED');
+      if (!s || s.id !== ids[i]) throw new BillingError('SALE_ID_MISMATCH');
+      if (s.seller_id !== this.config.sellerId) throw new BillingError('SALE_SELLER_MISMATCH');
+      if (s.product_id !== plan.productId || s.subscription_id !== subscriptionId) throw new BillingError('SALE_MEMBERSHIP_MISMATCH');
+      if ((s.subscription_duration && s.subscription_duration !== 'monthly') || (s.recurrence && s.recurrence !== 'monthly'))
+        throw new BillingError('SALE_INTERVAL_MISMATCH');
+      if (Number(s.quantity) !== 1) throw new BillingError('SALE_QUANTITY_INVALID');
+      if (!Number.isSafeInteger(Number(s.price)) || Number(s.price) <= 0) throw new BillingError('SALE_AMOUNT_INVALID');
+      if (truth(s.is_gift_receiver_purchase) || truth(s.is_gift_sender_purchase) || truth(s.is_preorder_authorization))
+        throw new BillingError('SALE_TYPE_UNSUPPORTED');
       if ((truth(s.test) || s.purchaser_id === s.seller_id) !== (this.mode === 'test')) throw new BillingError('PAYMENT_MODE_MISMATCH');
       if (timestamp(s.created_at) > this.now() + 300000) throw new BillingError('FUTURE_SALE');
     });
