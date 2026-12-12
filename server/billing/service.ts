@@ -36,6 +36,7 @@ export class BillingService {
     url.searchParams.set('wanted', 'true');
     url.searchParams.set('recurrence', 'monthly');
     return { intentId: id, mode: this.mode, checkoutUrl: this.mode === 'live' ? url.toString() : null,
+      testCheckoutUrl: this.mode === 'test' ? url.toString() : null,
       message: this.mode === 'live' ? 'سيتم تحويلك للدفع الآمن.' : 'تم تجهيز مرجع اختبار؛ لا تُحصّل أي مبالغ في هذا الوضع.' };
   }
   async validateProduct(id: string) {

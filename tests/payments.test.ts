@@ -62,6 +62,27 @@ test('unverified and unlisted test users cannot create checkout',async()=>{
  const f=fixture();await assert.rejects(()=>f.service.createIntent({...f.user,email_verified:false},'monthly'),/VERIFIED_EMAIL_REQUIRED/);
  await assert.rejects(()=>f.service.createIntent({...f.user,uid:'other'},'monthly'),/TESTER_REQUIRED/);
 });
+test('only a verified allowlisted tester receives a private test link; live checkout stays disabled',async(t)=>{
+ const f=fixture();const app=express();app.use(express.json());
+ installBillingRoutes(app,()=>f.service,async req=>{
+  if(req.get('Authorization')!=='Bearer fixture-auth')throw new Error();
+  return {...f.user,...(req.get('X-Other')?{uid:'other'}:{}),...(req.get('X-Unverified')?{email_verified:false}:{})};
+ });
+ const server=app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));t.after(()=>{server.closeAllConnections();server.close();});
+ const base=`http://127.0.0.1:${(server.address() as any).port}`;const headers={Authorization:'Bearer fixture-auth'};
+ assert.equal((await fetch(base+'/api/billing/test-access')).status,401);
+ for(const extra of [{'X-Other':'1'},{'X-Unverified':'1'}]) {
+  assert.equal((await(await fetch(base+'/api/billing/test-access',{headers:{...headers,...extra}})).json()).testCheckoutEnabled,false);
+  assert.equal((await fetch(base+'/api/subscription/checkout',{method:'POST',headers:{...headers,...extra,'Content-Type':'application/json'},body:'{"planId":"monthly"}'})).status,409);
+ }
+ assert.equal((await(await fetch(base+'/api/billing/test-access',{headers})).json()).testCheckoutEnabled,true);
+ const r=await fetch(base+'/api/subscription/checkout',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:'{"planId":"monthly"}'});
+ assert.equal(r.status,200);assert.equal(r.headers.get('Cache-Control'),'no-store');
+ const d=await r.json();assert.equal(d.mode,'test');assert.equal(d.checkoutUrl,null);
+ const url=new URL(d.testCheckoutUrl);assert.equal(url.searchParams.get('itqan_ref'),d.intentId);assert.equal(url.searchParams.get('email'),f.user.email);
+ assert.equal((await(await fetch(base+'/api/billing/config')).json()).checkoutEnabled,false);
+ assert.equal(await f.store.get('entitlements/student'),undefined);
+});
 test('used reference cannot bind a second subscription',async()=>{
  const f=fixture();const a=await f.start();const b=await f.start('monthly','2');
  f.sales[b.saleId].url_params=f.sales[a.saleId].url_params;

@@ -46,6 +46,13 @@ export function installBillingRoutes(app: any, getService: () => BillingService 
     res.json({ mode: s?.config.mode || billingConfig().mode, checkoutEnabled: Boolean(s?.config.mode === 'live' && s.config.configured),
       configured: Boolean(s?.config.configured), currencyNote: 'الأسعار المعروضة بالريال. العضوية قد تُخصم بالدولار بحسب Gumroad؛ راجع المبلغ والعملة والضرائب قبل التأكيد.' });
   });
+  app.get('/api/billing/test-access', limit(30), async (req: any, res: any) => {
+    let user;
+    try { user = await userFor(req); } catch { return res.status(401).json({testCheckoutEnabled:false}); }
+    const s = getService();
+    res.json({testCheckoutEnabled: Boolean(s?.config.mode === 'test' && s.config.configured &&
+      s.config.testers.includes(user.uid) && user.email_verified && user.email)});
+  });
   app.post('/api/subscription/checkout', limit(8), async (req: any, res: any) => {
     let user;
     try { user = await userFor(req); } catch { return res.status(401).json({error:'سجّل الدخول للمتابعة.'}); }
