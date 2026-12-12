@@ -47,7 +47,8 @@
 | FIREBASE_SERVICE_ACCOUNT_JSON | حساب خدمة Firebase على الخادم، أو استخدم ملفًا سريًا مع GOOGLE_APPLICATION_CREDENTIALS |
 | FIREBASE_PROJECT_ID / FIREBASE_DATABASE_ID | نفس مشروع وقاعدة Firebase المستخدمة في الواجهة |
 | GUMROAD_ACCESS_TOKEN | رمز صاحب المتجر لصلاحيات قراءة المبيعات والمنتجات؛ يحتاج إعداد Resource subscriptions صلاحياته المناسبة |
-| GUMROAD_SELLER_ID | معرّف البائع الذي يُقبل في سجلات البيع الموثّقة |
+| GUMROAD_SELLER_ID | معرّف `user_id` من User API، وهو `seller_id` في سجلات البيع |
+| GUMROAD_MERCHANT_USER_ID | معرّف `id` من User API لمطابقة مشتريات التاجر التجريبية؛ قد يختلف عن `user_id` |
 | GUMROAD_WEBHOOK_SECRET | سر عشوائي مستقل، 32 حرفًا على الأقل، في رابط استقبال الإشعارات |
 | GUMROAD_SIGNING_SECRET | اختياري فقط إذا كان الحساب يوفر Ping موقّعًا؛ عند ضبطه يلزم توقيع HMAC صحيح وحداثة 5 دقائق |
 | BILLING_TEST_UIDS | UIDs لحسابات اختبار Firebase مفصولة بفاصلة |

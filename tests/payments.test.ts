@@ -58,6 +58,12 @@ test('test purchases excluded by subscriber purchase_ids can be verified from ca
  const f=fixture();const {saleId,subId}=await f.start();f.subscriptions[subId].purchase_ids=[];
  await f.service.reconcile({event:'sale',saleId});await f.service.reconcile({event:'cancellation',subscriptionId:subId});assert.equal((await subscription(f)).status,'active');
 });
+test('creator tests use the account external id while sales still require its legacy seller id',async()=>{
+ const f=fixture();f.config.merchantUserId='creator-external-id';const {saleId,subId}=await f.start();
+ f.sales[saleId].purchaser_id='creator-external-id';f.subscriptions[subId].purchase_ids=[];
+ await f.service.reconcile({event:'sale',saleId});assert.equal((await subscription(f)).status,'active');
+ f.sales[saleId].seller_id='another-seller';await assert.rejects(()=>f.service.reconcile({event:'sale',saleId}),/SALE_SELLER_MISMATCH/);
+});
 test('unverified and unlisted test users cannot create checkout',async()=>{
  const f=fixture();await assert.rejects(()=>f.service.createIntent({...f.user,email_verified:false},'monthly'),/VERIFIED_EMAIL_REQUIRED/);
  await assert.rejects(()=>f.service.createIntent({...f.user,uid:'other'},'monthly'),/TESTER_REQUIRED/);

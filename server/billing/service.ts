@@ -74,7 +74,7 @@ export class BillingService {
     // later edits the public product price. Refunds and cancellations must still apply.
     const plan = before ? configuredPlan(this.config, sub.product_id) : await this.validateProduct(sub.product_id);
     if (before && before.productId !== sub.product_id) throw new BillingError('SUBSCRIPTION_PRODUCT_CHANGED');
-    const testExtras = this.mode === 'test' ? [...(before?.saleIds || []), ...(hintedSale && hintedSale.purchaser_id === this.config.sellerId ? [hintedSale.id] : [])] : [];
+    const testExtras = this.mode === 'test' ? [...(before?.saleIds || []), ...(hintedSale && hintedSale.purchaser_id === this.config.merchantUserId ? [hintedSale.id] : [])] : [];
     const ids: string[] = Array.from(new Set<string>([...(sub.purchase_ids || []), ...testExtras]));
     if (notice.saleId && !ids.includes(notice.saleId)) throw new BillingError('SALE_NOT_IN_SUBSCRIPTION', true);
     if (!ids.length || ids.length > 400 || ids.some(id => typeof id !== 'string')) throw new BillingError('INVALID_PURCHASE_LIST');
@@ -94,7 +94,7 @@ export class BillingService {
       if (!Number.isSafeInteger(Number(s.price)) || Number(s.price) <= 0) throw new BillingError('SALE_AMOUNT_INVALID');
       if (truth(s.is_gift_receiver_purchase) || truth(s.is_gift_sender_purchase) || truth(s.is_preorder_authorization))
         throw new BillingError('SALE_TYPE_UNSUPPORTED');
-      if ((truth(s.test) || s.purchaser_id === s.seller_id) !== (this.mode === 'test')) throw new BillingError('PAYMENT_MODE_MISMATCH');
+      if ((truth(s.test) || s.purchaser_id === this.config.merchantUserId) !== (this.mode === 'test')) throw new BillingError('PAYMENT_MODE_MISMATCH');
       if (timestamp(s.created_at) > this.now() + 300000) throw new BillingError('FUTURE_SALE');
     });
     sales.sort((a,b) => timestamp(a.created_at) - timestamp(b.created_at) || a.id.localeCompare(b.id));

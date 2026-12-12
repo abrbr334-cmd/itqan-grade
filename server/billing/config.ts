@@ -24,6 +24,7 @@ export function billingConfig(env: NodeJS.ProcessEnv = process.env) {
     new Set(plans.map(p => p.productId)).size === 3);
   if (mode === 'live' && !configured) throw new Error('LIVE_CONFIGURATION_REQUIRED');
   return { mode, liveApproved, configured, token, secret, sellerId, plans,
+    merchantUserId: env.GUMROAD_MERCHANT_USER_ID || sellerId,
     signingSecret: env.GUMROAD_SIGNING_SECRET || '',
     testers: (env.BILLING_TEST_UIDS || '').split(',').map(x => x.trim()).filter(Boolean),
   };

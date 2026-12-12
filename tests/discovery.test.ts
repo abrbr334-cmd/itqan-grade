@@ -16,6 +16,12 @@ test('catalog discovery requires explicit opt-in and never overwrites a configur
  f.env.GUMROAD_AUTO_CONFIGURE='true';await discoverBillingCatalog(f.env,f.client);
  assert.equal(await discoverBillingCatalog(f.env,{request:async()=>{throw new Error('unexpected network');}}),false);
 });
+test('legacy seller id and merchant purchaser id remain distinct and cannot be replaced',async()=>{
+ const f=fixture();const client={request:async(path:string)=>path==='/products'?{products:f.products}:{user:{id:'external-user-id',user_id:'legacy-seller-id'}}};
+ await discoverBillingCatalog(f.env,client);assert.equal(f.env.GUMROAD_SELLER_ID,'legacy-seller-id');assert.equal(f.env.GUMROAD_MERCHANT_USER_ID,'external-user-id');
+ delete f.env.GUMROAD_PLUS_PRODUCT_ID;f.env.GUMROAD_MERCHANT_USER_ID='another-user';
+ await assert.rejects(()=>discoverBillingCatalog(f.env,client),/MERCHANT_USER_ID_MISMATCH/);
+});
 test('catalog discovery cannot attach another seller or partially apply missing products',async()=>{
  const f=fixture();f.env.GUMROAD_SELLER_ID='other';await assert.rejects(()=>discoverBillingCatalog(f.env,f.client),/SELLER_ID_MISMATCH/);
  delete f.env.GUMROAD_SELLER_ID;f.products.pop();await assert.rejects(()=>discoverBillingCatalog(f.env,f.client),/PRODUCT_MAPPING_UNAVAILABLE/);
