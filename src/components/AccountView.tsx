@@ -1,3 +1,4 @@
+import { OrdersView } from './OrdersView';
 import React, { useState } from 'react';
 import {
   UserAccount,
@@ -37,7 +38,7 @@ interface Props {
 }
 export function AccountView(p: Props) {
   const a = useAuth();
-  const [section, setSection] = useState<'overview' | 'achievements' | 'courses' | 'profile' | 'settings'>('overview');
+  const [section, setSection] = useState<'overview' | 'achievements' | 'courses' | 'profile' | 'settings' | 'orders'>('overview');
   const [courseFilter, setCourseFilter] = useState<'all' | 'active' | 'completed'>('all');
   const [displayName, setDisplayName] = useState(p.user.name);
   const [saving, setSaving] = useState(false);
@@ -95,14 +96,14 @@ export function AccountView(p: Props) {
             {([['all', 'كل الدورات'], ['active', 'الدورات النشطة'], ['completed', 'الدورات المكتملة']] as const).map(([id, label]) =>
               <button key={id} className={courseFilter === id ? 'is-active' : ''} onClick={() => setCourseFilter(id)} aria-current={courseFilter === id ? 'page' : undefined}>{label}<span>{counts[id]}</span></button>)}
           </div>}
-          <button className="account-orders-locked" disabled aria-describedby="account-orders-hint"><ShoppingBag size={19} />تاريخ الطلب<LockKeyhole size={15} /></button>
-          <p id="account-orders-hint" className="account-orders-hint">مقفل حتى ربط بوابة الدفع</p>
+          <button className={section === 'orders' ? 'is-active' : ''} onClick={() => setSection('orders')} aria-current={section === 'orders' ? 'page' : undefined}><ShoppingBag size={19} />الطلبات والمدفوعات</button>
           <button className={section === 'settings' ? 'is-active' : ''} onClick={() => setSection('settings')} aria-current={section === 'settings' ? 'page' : undefined}><Settings size={19} />الإعدادات</button>
         </nav>
         <button className="account-sidebar-plan" onClick={p.onNavigatePricing}>إدارة الاشتراك<ArrowUpLeft size={16} /></button>
         {a.firebaseUser && <button className="account-sidebar-logout" onClick={a.signOutUser}><LogOut size={17} />تسجيل الخروج</button>}
       </aside>
       <div className="account-content">
+      {section === 'orders' && <OrdersView />}
       {section === 'profile' && <section className="account-profile">
         <span className="eyebrow">بيانات حسابك</span><h1>ملفي الشخصي</h1><p>معلوماتك الأساسية في إتقان.</p>
         <div className="account-detail-card">

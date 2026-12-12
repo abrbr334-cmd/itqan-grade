@@ -188,7 +188,7 @@ export const LessonHubView: React.FC<LessonHubViewProps> = ({
       />
 
       {/* Top Header */}
-      <div className="study-banner text-white p-6 sm:p-8 border space-y-4">
+      <div className="bg-[#1A1A1A] text-white p-6 sm:p-8 border border-[#333333] space-y-4">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-[#333333]">
           <div>
             <span className="text-[10px] font-bold text-[#A19D97] uppercase tracking-widest block">

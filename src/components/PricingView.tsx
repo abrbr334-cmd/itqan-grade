@@ -16,30 +16,12 @@ interface Props {
   user: UserAccount;
   onSubscribeSuccess: (s: string) => void;
   onNavigateHome: () => void;
+  onOpenCheckout?: (id: string) => void;
 }
-export function PricingView({ user, onNavigateHome }: Props) {
+export function PricingView({ user, onNavigateHome, onOpenCheckout }: Props) {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
-  const checkout = async (id: string) => {
-    setBusy(id);
-    setError('');
-    try {
-      const r = await fetch('/api/subscription/checkout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ planId: id }),
-      });
-      const d = await r.json();
-      if (!r.ok) throw new Error(d.error);
-      if (typeof d.url !== 'string' || !d.url.startsWith('https://'))
-        throw new Error('رابط الدفع غير متاح.');
-      window.location.assign(d.url);
-    } catch (e: any) {
-      setError(e.message || 'تعذر فتح صفحة الدفع.');
-    } finally {
-      setBusy('');
-    }
-  };
+  const checkout = (id: string) => window.location.assign('/checkout?plan='+encodeURIComponent(id));
   return (
     <div className="pricing-page">
       <button className="back-link" onClick={onNavigateHome}>
@@ -96,7 +78,7 @@ export function PricingView({ user, onNavigateHome }: Props) {
               <button
                 disabled={Boolean(busy) || current}
                 className={p.popular ? 'btn-light' : 'btn-dark'}
-                onClick={() => checkout(p.id)}
+                onClick={() => onOpenCheckout ? onOpenCheckout(p.id) : checkout(p.id)}
               >
                 {busy === p.id ? (
                   <Loader2 size={18} className="animate-spin" />
@@ -117,7 +99,7 @@ export function PricingView({ user, onNavigateHome }: Props) {
                 ))}
               </ul>
               <small className="plan-foot">
-                تُفعّل المزايا بعد تأكيد الدفع.
+                راجع تفاصيل الدفع الآمن قبل إتمام الاشتراك.
               </small>
             </article>
           );

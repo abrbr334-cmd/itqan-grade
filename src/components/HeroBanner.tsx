@@ -19,7 +19,7 @@ export function HeroBanner({
   const lessons = GRADE_1_SUBJECTS.reduce((n, s) => n + s.lessonsCount, 0);
   return (
     <section className="hero-stage">
-      <div className="hero-noise" aria-hidden="true" />
+      <div className="hero-noise" />
       <div className="hero-inner">
         <div className="hero-copy">
           <span className="eyebrow light">

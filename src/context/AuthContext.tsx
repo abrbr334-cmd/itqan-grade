@@ -81,6 +81,7 @@ interface Context {
   ) => Promise<void>;
   syncProgressToFirestore: (p: StudentProgress) => Promise<void>;
   clearAuthError: () => void;
+  refreshSubscription: () => Promise<void>;
 }
 const AuthContext = createContext<Context | undefined>(undefined);
 const freshGuest = (): UserAccount => {
@@ -107,6 +108,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const [authError, setAuthError] = useState<string | null>(null);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
   const uidRef = useRef<string | null>(null);
+  const refreshSubscription = useCallback(async () => {
+    const user = auth.currentUser;
+    if (!user) return;
+    const token = await user.getIdToken();
+    const response = await fetch('/api/account/subscription', { headers: { Authorization: `Bearer ${token}` } });
+    if (!response.ok) throw new Error('SUBSCRIPTION_UNAVAILABLE');
+    const data = await response.json();
+    if (uidRef.current === user.uid) setUserAccount(prev => ({ ...prev, subscription: data.subscription }));
+  }, []);
+  useEffect(() => {
+    const refresh = () => { void refreshSubscription().catch(() => {}); };
+    window.addEventListener('focus', refresh);
+    const timer = window.setInterval(refresh, 60000);
+    return () => { window.removeEventListener('focus', refresh); window.clearInterval(timer); };
+  }, [refreshSubscription]);
   useEffect(() => {
     getRedirectResult(auth).catch((e) =>
       setAuthError(authErrorMessage(e.code)),
@@ -126,7 +142,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         name: user.displayName || 'طالب إتقان',
         email: user.email || '',
       };
-      setUserAccount(base);
+      setUserAccount({...base, subscription:{...base.subscription,status:'expired'}});
+      void refreshSubscription().catch(() => setSyncMessage('تعذر التحقق من الاشتراك. حاول تحديث الحالة لاحقًا.'));
       const ref = doc(db, 'users', user.uid);
       getDoc(ref)
         .then(async (snap) => {
@@ -146,17 +163,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
               createdAt: new Date().toISOString(),
               updatedAt: new Date().toISOString(),
             });
-          }
-          const token = await user.getIdToken();
-          const r = await fetch('/api/account/subscription', {
-            headers: { Authorization: `Bearer ${token}` },
-          });
-          if (r.ok && uidRef.current === user.uid) {
-            const data = await r.json();
-            setUserAccount((prev) => ({
-              ...prev,
-              subscription: data.subscription,
-            }));
           }
 
           setSyncMessage(null);
@@ -271,6 +277,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         updateUserAccount,
         updateUserSubscription,
         syncProgressToFirestore,
+        refreshSubscription,
         clearAuthError: () => setAuthError(null),
       }}
     >

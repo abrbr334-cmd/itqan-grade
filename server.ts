@@ -1,4 +1,8 @@
-import { installAccountRoutes, reserveAiMessage } from './server/entitlements';
+import 'dotenv/config';
+import { installBillingRoutes } from './server/billing/routes';
+import { billingService, startBillingWorker } from './server/billing/runtime';
+import { requestUser } from './server/admin';
+import { installAccountRoutes, reserveAiMessage, accountEntitlement } from './server/entitlements';
 import { installStudyRoutes } from './server/study';
 import { curriculumContext, TUTOR_SYSTEM } from './server/tutor';
 import { adminConfigured } from './server/admin';
@@ -22,10 +26,21 @@ async function startServer() {
   const app = express();
   const PORT = Number(process.env.PORT) || 3000;
 
-  app.use(express.json({ limit: '10mb' }));
+  app.disable('x-powered-by');
+  app.set('trust proxy', 1);
+  app.use((_req, res, next) => { res.set('X-Content-Type-Options','nosniff'); res.set('Referrer-Policy','no-referrer'); res.set('X-Frame-Options','DENY'); next(); });
+  billingService(); // Fail closed before listening if live configuration is incomplete.
+  app.use((req,res,next) => req.path === '/api/billing/gumroad/webhook' ? next() : express.json({limit:'10mb'})(req,res,next));
+  installBillingRoutes(app, billingService, requestUser);
+  // Diagnostic endpoint only: never grants entitlements or processes payments.
+  app.get('/api/gumroad/ping-test', (_req, res) => res.json({ mode: 'diagnostic', paymentsEnabled: false }));
+  app.post('/api/gumroad/ping-test', express.urlencoded({ extended: false, limit: '32kb' }), (_req, res) => {
+    res.status(200).json({ received: true, mode: 'diagnostic', paymentsEnabled: false });
+  });
+
 
   // Initialize Gemini AI client server-side
-  const AI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash';
+  const AI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
   const ai = new GoogleGenAI({
     apiKey: process.env.GEMINI_API_KEY || 'not-configured',
     httpOptions: {
@@ -36,7 +51,16 @@ async function startServer() {
   });
 
   installStudyRoutes(app);
+  app.use('/api/account',(_req,res,next)=>{res.set('Cache-Control','no-store');next();});
   installAccountRoutes(app);
+  app.use(['/api/gemini/explain-question','/api/gemini/summarize'], async (req,res,next) => {
+    try {
+      const user=await requestUser(req); const entitlement=await accountEntitlement(user.uid);
+      if (!['active','trial'].includes(entitlement.status) || Date.parse(entitlement.expiresAt)<=Date.now())
+        return res.status(403).json({error:'انتهت الفترة المتاحة. راجع اشتراكك.'});
+      next();
+    } catch { res.status(401).json({error:'سجّل الدخول للتحقق من اشتراكك.'}); }
+  });
   const rateMap = new Map<string, { count: number; until: number }>();
   app.use('/api/ai-tutor', (req, res, next) => {
     const key = req.ip || 'unknown';
@@ -339,11 +363,11 @@ ${text}
         aiCache.set(cacheKey, parsed);
         res.json(parsed);
       } catch (geminiError: any) {
-        console.warn('Summarize fallback triggered:', geminiError?.message);
+        console.warn('Summarize fallback triggered');
         res.json(localSummary(text, level));
       }
     } catch (error: any) {
-      console.error('Error in summarize:', error);
+      console.error('Summarize request failed');
       res
         .status(500)
         .json({ error: error?.message || 'حدث خطأ أثناء معالجة النص' });
@@ -356,27 +380,8 @@ ${text}
       .status(409)
       .json({ error: 'لا يمكن تفعيل الاشتراك دون تأكيد دفع موثق من البوابة.' }),
   );
-  app.post('/api/subscription/checkout', (req, res) => {
-    const envNames: Record<string, string> = {
-      monthly: 'CHECKOUT_STANDARD_URL',
-      term: 'CHECKOUT_PLUS_URL',
-      annual: 'CHECKOUT_PRO_URL',
-    };
-    const url = process.env[envNames[req.body?.planId]];
-    if (!url)
-      return res
-        .status(503)
-        .json({
-          error:
-            'الشراء غير متاح حالياً. ستظهر صفحة الدفع عند ربط البوابة؛ لم يُفعّل اشتراك ولم يُخصم مبلغ.',
-        });
-    try {
-      if (new URL(url).protocol !== 'https:') throw new Error();
-      res.json({ url });
-    } catch {
-      res.status(503).json({ error: 'رابط الدفع غير مهيأ.' });
-    }
-  });
+  app.use('/api', (_req,res) => { res.status(404).json({error:'API_NOT_FOUND'}); });
+  app.use((err: any, _req: any, res: any, _next: any) => { res.status(err.status === 413 ? 413 : 400).json({error:'INVALID_REQUEST'}); });
 
   // Vite middleware setup
   if (process.env.NODE_ENV !== 'production') {
@@ -387,12 +392,13 @@ ${text}
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), 'dist');
-    app.use(express.static(distPath));
+    app.use(express.static(distPath, { dotfiles:'deny', index:false }));
     app.get('*', (req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }
 
+  startBillingWorker();
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`Server running on http://localhost:${PORT}`);
   });

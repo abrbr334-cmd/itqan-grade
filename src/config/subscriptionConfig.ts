@@ -1,6 +1,6 @@
 // Subscription & Plans Configuration for Itqan Grade 1 Platform
 export type SubscriptionPlanId = 'monthly' | 'term' | 'annual';
-export type SubscriptionStatus = 'active' | 'trial' | 'expired' | 'cancelled';
+export type SubscriptionStatus = 'active' | 'trial' | 'expired' | 'cancelled' | 'refunded' | 'disputed' | 'past_due';
 
 export interface PlanFeature {
   title: string;
@@ -30,6 +30,10 @@ export interface UserSubscription {
   aiUsageLimit: number;
   trialQuestionsUsed: number;
   trialSummariesUsed: number;
+  cancelAtPeriodEnd?: boolean;
+  billingStatus?: string;
+  mode?: 'test' | 'live';
+  source?: string;
 }
 
 export interface UserAccount {
@@ -92,7 +96,7 @@ export function hasTrialRemaining(user: UserAccount, feature: 'question' | 'summ
 
 export function canUseFeature(user: UserAccount, feature: 'content' | 'quiz' | 'mistakes' | 'ai'): boolean {
   if (hasActiveSubscription(user)) return true;
-  if (user.subscription.status === 'trial') {
+  if (user.subscription.status === 'trial' && new Date(user.subscription.expiresAt).getTime() > Date.now()) {
     if (feature === 'content') return true;
     if (feature === 'quiz') return (user.subscription.trialQuestionsUsed || 0) < TRIAL_LIMITS.maxQuestions;
     if (feature === 'ai') return (user.subscription.aiUsageCount || 0) < TRIAL_LIMITS.maxAiRequests;
@@ -102,7 +106,7 @@ export function canUseFeature(user: UserAccount, feature: 'content' | 'quiz' | '
 
 export function canUseAI(user: UserAccount): { allowed: boolean; reason?: 'expired' | 'limit_reached' | 'no_sub' } {
   if (!hasActiveSubscription(user)) {
-    if (user.subscription.status === 'trial' && (user.subscription.aiUsageCount || 0) < TRIAL_LIMITS.maxAiRequests) {
+    if (user.subscription.status === 'trial' && new Date(user.subscription.expiresAt).getTime() > Date.now() && (user.subscription.aiUsageCount || 0) < TRIAL_LIMITS.maxAiRequests) {
       return { allowed: true };
     }
     return { allowed: false, reason: 'no_sub' };

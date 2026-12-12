@@ -1,11 +1,18 @@
+import { entitlementCollection } from './billing/runtime';
 import { adminServices, adminConfigured, requestUser } from './admin';
 const limits: Record<string, number> = { monthly: 50, term: 150, annual: 400 };
-export async function accountEntitlement(uid: string) {
+export async function accountEntitlement(uid: string): Promise<Record<string, any>> {
   const db = adminServices().db;
-  const ref = db.doc(`entitlements/${uid}`);
+  const ref = db.doc(`${entitlementCollection(uid)}/${uid}`);
   return db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
-    if (snap.exists) return snap.data()!;
+    if (snap.exists) {
+      const existing = snap.data()!;
+      if (['active','trial'].includes(existing.status) && Date.parse(existing.expiresAt) <= Date.now()) {
+        const expired = {...existing, status:'expired'}; tx.set(ref, expired); return expired;
+      }
+      return existing;
+    }
     const now = new Date();
     const data = {
       planId: 'monthly',
@@ -28,22 +35,22 @@ export function installAccountRoutes(app: any) {
     try {
       const user = await requestUser(req);
       res.json({ subscription: await accountEntitlement(user.uid) });
-    } catch {
-      res.status(401).json({ error: 'سجّل الدخول للمتابعة.' });
+    } catch (e: any) {
+      res.status(e?.message === 'UNAUTHORIZED' || String(e?.code).startsWith('auth/') ? 401 : 503).json({ error: 'تعذر التحقق من الاشتراك. سجّل الدخول أو حاول لاحقًا.' });
     }
   });
 }
 export async function reserveAiMessage(req: any) {
-  if (!adminConfigured) return { release: async () => {} };
+  if (!adminConfigured) throw new Error('ADMIN_NOT_CONFIGURED');
   const user = await requestUser(req);
   await accountEntitlement(user.uid);
-  const ref = adminServices().db.doc(`entitlements/${user.uid}`);
-  await adminServices().db.runTransaction(async (tx) => {
+  const ref = adminServices().db.doc(`${entitlementCollection(user.uid)}/${user.uid}`);
+  const reservedPeriod = await adminServices().db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     const d = snap.data()!;
     if (
       !['trial', 'active'].includes(d.status) ||
-      Date.parse(d.expiresAt) <= Date.now()
+      (!Number.isFinite(Date.parse(d.expiresAt)) || Date.parse(d.expiresAt) <= Date.now())
     )
       throw new Error('SUBSCRIPTION_EXPIRED');
     const limit = d.status === 'trial' ? 10 : limits[d.planId] || 50;
@@ -52,11 +59,13 @@ export async function reserveAiMessage(req: any) {
       aiUsageCount: (d.aiUsageCount || 0) + 1,
       aiUsageLimit: limit,
     });
+    return d.periodKey || 'trial';
   });
   return {
     release: async () => {
       await adminServices().db.runTransaction(async (tx) => {
         const snap = await tx.get(ref);
+        if ((snap.data()?.periodKey || 'trial') !== reservedPeriod) return;
         tx.update(ref, {
           aiUsageCount: Math.max(0, (snap.data()?.aiUsageCount || 1) - 1),
         });

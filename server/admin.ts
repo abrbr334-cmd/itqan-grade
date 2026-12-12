@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import {
   initializeApp,
   cert,
@@ -13,14 +14,17 @@ export const adminConfigured = Boolean(
 );
 export function adminServices() {
   if (!adminConfigured) throw new Error('ADMIN_NOT_CONFIGURED');
-  const app =
-    getApps()[0] ||
-    initializeApp({
-      credential: process.env.FIREBASE_SERVICE_ACCOUNT_JSON
-        ? cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON))
-        : applicationDefault(),
-      projectId: process.env.FIREBASE_PROJECT_ID || config.projectId,
-    });
+  let app = getApps()[0];
+  if (!app) {
+    try {
+      app = initializeApp({
+        credential: process.env.FIREBASE_SERVICE_ACCOUNT_JSON
+          ? cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON))
+          : applicationDefault(),
+        projectId: process.env.FIREBASE_PROJECT_ID || config.projectId,
+      });
+    } catch { throw new Error('FIREBASE_ADMIN_CONFIGURATION_INVALID'); }
+  }
   return {
     auth: getAuth(app),
     db: getFirestore(
@@ -34,5 +38,5 @@ export function adminServices() {
 export async function requestUser(req: any) {
   const token = req.headers.authorization?.match(/^Bearer (.+)$/)?.[1];
   if (!token) throw new Error('UNAUTHORIZED');
-  return adminServices().auth.verifyIdToken(token);
+  return adminServices().auth.verifyIdToken(token, true);
 }

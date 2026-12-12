@@ -1,12 +1,12 @@
 import React from 'react';
 import { StudentProgress, Subject } from '../types';
-import { Play, BookOpen, ArrowUpLeft, Target } from 'lucide-react';
+import { Play, RotateCcw, ArrowUpLeft, Target } from 'lucide-react';
 interface Props {
   progress: StudentProgress;
   subjects: Subject[];
   onOpenLesson: (s: string, u: string, l: string) => void;
   onOpenMistakes: () => void;
-  onBrowseSubjects: () => void;
+  onStartQuickReview: () => void;
 }
 export function ContinueLearning(p: Props) {
   const last = p.progress.lastOpenedLesson;
@@ -38,11 +38,12 @@ export function ContinueLearning(p: Props) {
           <small>{subject?.title}</small>
           <ArrowUpLeft className="step-arrow" size={20} />
         </button>
-        <button onClick={p.onBrowseSubjects}>
+        <button onClick={p.onStartQuickReview}>
           <span className="step-no">02</span>
-          <BookOpen size={22} />
-          <h3>انتقل إلى المواد</h3>
-          <p>اختر المادة التي تريد دراستها.</p>
+          <RotateCcw size={22} />
+          <h3>خمس أسئلة. فكرة أوضح.</h3>
+          <p>مراجعة قصيرة لتنشيط ما تعلمته.</p>
+          <small>على وتيرتك، بلا استعجال</small>
           <ArrowUpLeft className="step-arrow" size={20} />
         </button>
         <button onClick={p.onOpenMistakes}>

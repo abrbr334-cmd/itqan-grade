@@ -40,10 +40,6 @@ export function Navbar(p: NavbarProps) {
         )
         .slice(0, 7)
     : [];
-  const openSearchResult = (result: SearchResultItem) => {
-    p.onSelectSearchResult(result);
-    setSearch('');
-  };
   const links = [
     ['home', 'الرئيسية'],
     ['subjects', 'المواد'],
@@ -68,26 +64,23 @@ export function Navbar(p: NavbarProps) {
             aria-label="البحث عن درس"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Escape') setSearch('');
-              if (event.key === 'Enter' && results[0]) {
-                openSearchResult(results[0]);
-              }
-            }}
             placeholder="فكرة، درس، أو مادة..."
           />
-          {search.trim() && (
+          {search && (
             <button aria-label="مسح البحث" onClick={() => setSearch('')}>
               <X size={15} />
             </button>
           )}
-          {search.trim() && (
+          {search && (
             <div className="search-results">
               {results.length ? (
                 results.map((r) => (
                   <button
                     key={r.id}
-                    onClick={() => openSearchResult(r)}
+                    onClick={() => {
+                      p.onSelectSearchResult(r);
+                      setSearch('');
+                    }}
                   >
                     <strong>{r.title}</strong>
                     <small>{r.subtitle}</small>
@@ -107,7 +100,7 @@ export function Navbar(p: NavbarProps) {
             <Flame size={17} />
             {p.streakDays}
           </span>
-          <button className="tutor-nav" aria-label="المعلم الذكي" onClick={p.onOpenAiTutor}>
+          <button className="tutor-nav" onClick={p.onOpenAiTutor}>
             <Sparkles size={16} />
             <span>المعلم الذكي</span>
           </button>

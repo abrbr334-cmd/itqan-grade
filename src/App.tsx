@@ -1,3 +1,4 @@
+import { CheckoutPage } from './components/CheckoutPage';
 import { useStudyStreak } from './hooks/useStudyStreak';
 import { useLearningProgress } from './hooks/useLearningProgress';
 import { StreakPanel } from './components/StreakPanel';
@@ -47,7 +48,8 @@ import { SubscriptionModal } from './components/SubscriptionModal';
 import { Footer } from './components/Footer';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<string>('home');
+  const [activeTab, setActiveTab] = useState<string>(() => window.location.pathname === '/checkout' ? 'checkout' : 'home');
+  const [checkoutPlan, setCheckoutPlan] = useState(() => { const id = new URLSearchParams(window.location.search).get('plan'); return ['monthly','term','annual'].includes(id || '') ? id! : 'monthly'; });
   const [selectedSemester, setSelectedSemester] = useState<'term1' | 'term2'>(
     'term1',
   );
@@ -61,6 +63,10 @@ export default function App() {
   const { streak, recordAttempt, notice, dismiss, verified } =
     useStudyStreak(uid);
   const progress = { ...progressBase, streakDays: streak.count, streak };
+
+  useEffect(() => {
+    if (activeTab !== 'checkout' && window.location.pathname === '/checkout') window.history.replaceState({},'', '/');
+  }, [activeTab]);
 
   // Subscription Modal State
   const [isSubscriptionModalOpen, setIsSubscriptionModalOpen] = useState(false);
@@ -361,7 +367,6 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FDFCFB] text-[#1A1A1A] font-sans antialiased">
-      <a className="skip-to-content" href="#main-content">انتقل إلى المحتوى</a>
       {notice && (
         <div className="streak-toast" role="status">
           <span className="streak-toast-icon">
@@ -399,7 +404,7 @@ export default function App() {
       )}
 
       {/* Main Container */}
-      <main tabIndex={-1} id="main-content" data-view={activeTab} className="itqan-page flex-1 w-full mx-auto">
+      <main className="flex-1 w-full mx-auto">
         {/* TAB 1: HOME */}
         {activeTab === 'home' && (
           <div className="space-y-8 animate-fade-in pb-12">
@@ -412,7 +417,10 @@ export default function App() {
                   true,
                 );
               }}
-              onBrowseSubjects={() => setActiveTab('subjects')}
+              onBrowseSubjects={() => {
+                const el = document.getElementById('subjects-grid');
+                if (el) el.scrollIntoView({ behavior: 'smooth' });
+              }}
             />
 
             <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-8">
@@ -433,7 +441,18 @@ export default function App() {
                     true,
                   );
                 }}
-                onBrowseSubjects={() => setActiveTab('subjects')}
+                onStartQuickReview={() => {
+                  let pool: Question[] = [];
+                  GRADE_1_SUBJECTS.forEach((s) =>
+                    s.units.forEach((u) =>
+                      u.lessons.forEach((l) => pool.push(...l.questions)),
+                    ),
+                  );
+                  const random5 = pool
+                    .sort(() => Math.random() - 0.5)
+                    .slice(0, 5);
+                  handleStartQuiz('مراجعة سريعة (5 أسئلة)', random5, 'custom');
+                }}
               />
 
               {/* Today Challenge Banner */}
@@ -457,6 +476,133 @@ export default function App() {
                   handleStartQuiz('تحدي اليوم التفاعلي', random10, 'custom');
                 }}
               />
+
+              {/* Subjects Grid Section */}
+              <div
+                id="subjects-grid"
+                className="scroll-mt-24 space-y-5 text-right"
+              >
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-[#E5E2DE] pb-4">
+                  <div>
+                    <span className="text-[10px] font-bold text-[#A19D97] uppercase tracking-widest block">
+                      المقررات الدراسية • المنهج السعودي 1448هـ
+                    </span>
+                    <h2 className="text-xl sm:text-2xl font-bold font-serif-arabic text-[#1A1A1A]">
+                      {selectedSemester === 'term1'
+                        ? 'مواد الصف الأول الثانوي (الفصل الأول - 9 مواد)'
+                        : 'مواد الصف الأول الثانوي (الفصل الثاني - مجدولة)'}
+                    </h2>
+                  </div>
+
+                  {/* Semester Switcher Tabs */}
+                  <div className="flex items-center gap-1.5 p-1 bg-[#F5F2EB] border border-[#E5E2DE]">
+                    <button
+                      onClick={() => setSelectedSemester('term1')}
+                      className={`px-3.5 py-1.5 text-xs font-bold transition-all flex items-center gap-2 ${
+                        selectedSemester === 'term1'
+                          ? 'bg-[#1A1A1A] text-white shadow-xs'
+                          : 'text-[#6A6764] hover:text-[#1A1A1A]'
+                      }`}
+                    >
+                      <span>الفصل الدراسي الأول</span>
+                      <span
+                        className={`text-[10px] px-1.5 py-0.5 font-mono ${
+                          selectedSemester === 'term1'
+                            ? 'bg-[#333333] text-white'
+                            : 'bg-[#E5E2DE] text-[#6A6764]'
+                        }`}
+                      >
+                        9 مواد
+                      </span>
+                    </button>
+
+                    <button
+                      onClick={() => setSelectedSemester('term2')}
+                      className={`px-3.5 py-1.5 text-xs font-bold transition-all flex items-center gap-2 ${
+                        selectedSemester === 'term2'
+                          ? 'bg-[#1A1A1A] text-white shadow-xs'
+                          : 'text-[#6A6764] hover:text-[#1A1A1A]'
+                      }`}
+                    >
+                      <span>الفصل الثاني</span>
+                      <span
+                        className={`text-[10px] px-1.5 py-0.5 font-bold ${
+                          selectedSemester === 'term2'
+                            ? 'bg-amber-400 text-black'
+                            : 'bg-amber-100 text-amber-800'
+                        }`}
+                      >
+                        الفيزياء 1
+                      </span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Term 2 Notice when selected */}
+                {selectedSemester === 'term2' && (
+                  <div className="p-4 bg-amber-50 border border-amber-200 text-right space-y-1 animate-fade-in">
+                    <div className="flex items-center gap-2 text-amber-900 font-bold text-xs">
+                      <span>
+                        {' '}
+                        مادة الفيزياء 1 مقررة رسميًا في الفصل الدراسي الثاني
+                        (نظام المسارات)
+                      </span>
+                    </div>
+                    <p className="text-xs text-amber-800 leading-relaxed">
+                      بناءً على تنظيم الخطة الدراسية المعتمدة لطلاب أول ثانوي،
+                      تم نقل مقرر الفيزياء 1 إلى الترم الثاني، بينما يضم الترم
+                      الأول المقررات الـ 9 المقررة حاليًا.
+                    </p>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {(selectedSemester === 'term1'
+                    ? GRADE_1_SUBJECTS
+                    : TERM_2_SUBJECTS
+                  ).map((subject) => {
+                    const totalLessons = subject.lessonsCount || 1;
+                    const completedLessons = subject.units.reduce((acc, u) => {
+                      return (
+                        acc +
+                        u.lessons.filter((l) =>
+                          progress.completedLessonIds.includes(l.id),
+                        ).length
+                      );
+                    }, 0);
+                    const percent = Math.round(
+                      (completedLessons / totalLessons) * 100,
+                    );
+
+                    return (
+                      <SubjectCard
+                        key={subject.id}
+                        subject={subject}
+                        progressPercent={percent}
+                        onOpenSubject={handleOpenSubject}
+                      />
+                    );
+                  })}
+                </div>
+
+                {selectedSemester === 'term1' && (
+                  <div className="p-3 bg-[#FAF9F7] border border-[#E5E2DE] text-xs text-[#7A7774] flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                      <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                      <span>
+                        مكتبتك الدراسية في مكان واحد. اختر المادة ثم الدرس الذي
+                        تريد مراجعته.
+                      </span>
+                    </div>
+                    <button
+                      onClick={() => setSelectedSemester('term2')}
+                      className="text-[#1A1A1A] hover:text-amber-700 font-bold underline text-xs cursor-pointer"
+                    >
+                      عرض مادة الفيزياء 1 في مقررات الترم الثاني ←
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         )}
@@ -730,9 +876,12 @@ export default function App() {
           <PricingView
             user={user}
             onSubscribeSuccess={handleSubscribeSuccess}
+            onOpenCheckout={(id) => { setCheckoutPlan(id); window.history.replaceState({},'', '/checkout?plan='+id); setActiveTab('checkout'); }}
             onNavigateHome={() => setActiveTab('home')}
           />
         )}
+
+        {activeTab === 'checkout' && <CheckoutPage planId={checkoutPlan} onBack={() => setActiveTab('pricing')} />}
 
         {/* TAB: ACCOUNT (حسابي) */}
         {activeTab === 'account' && (
