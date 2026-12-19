@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { UserAccount } from '../config/subscriptionConfig';
-import { Brand, LearningSculpture, GoogleIcon } from './Brand';
+import { Brand, GoogleIcon } from './Brand';
 import {
   ArrowRight,
   ArrowUpLeft,
@@ -63,8 +63,6 @@ export function LoginView(p: Props) {
     <div className="auth-page">
       <section className="auth-visual">
         <Brand />
-        <span className="auth-kicker">MAKE ROOM FOR WHAT YOU CAN BECOME.</span>
-        <LearningSculpture />
         <div className="auth-promise">
           <span className="eyebrow light">المعرفة تبني أكثر من درجة</span>
           <h2>
@@ -78,7 +76,6 @@ export function LoginView(p: Props) {
             كلها في مساحة تساعدك تكمل.
           </p>
         </div>
-        <span className="auth-index">ITQAN / FIRST SECONDARY</span>
       </section>
       <section className="auth-form-wrap">
         <button className="auth-back" onClick={p.onNavigateHome}>

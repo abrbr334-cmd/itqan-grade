@@ -77,12 +77,12 @@ textarea:focus-visible {
 
 /* ITQAN / a quieter space for bigger beginnings */
 :root {
-  --ink: #17191c;
-  --muted: #76797e;
-  --line: #e4e6e9;
-  --paper: #f7f8fa;
+  --ink: #173f42;
+  --muted: #526969;
+  --line: #d7e6df;
+  --paper: #f5f8f3;
   --accent: #b8d6e6;
-  --dark: #101113;
+  --dark: #0d3036;
 }
 body {
   font-family: 'Cairo', sans-serif;
@@ -411,12 +411,6 @@ button:disabled {
   position: relative;
   z-index: 1;
 }
-.hero-noise {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse at 22% 50%, #31373e55, transparent 55%);
-  pointer-events: none;
-}
 .hero-copy h1 {
   font-size: clamp(46px, 4.8vw, 70px);
   line-height: 1.5;
@@ -452,120 +446,6 @@ button:disabled {
 }
 .hero-proof svg {
   color: #a8bac6;
-}
-.hero-bottom {
-  position: relative;
-  z-index: 1;
-  max-width: 1192px;
-  margin: auto;
-  display: flex;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 23px 0;
-  border-top: 1px solid #ffffff14;
-  font-size: 10px;
-  color: #838a94;
-}
-.hero-bottom > div {
-  display: flex;
-  gap: 35px;
-}
-.hero-bottom span span,
-.hero-bottom > div > span {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-.learning-sculpture {
-  position: relative;
-  min-height: 440px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  isolation: isolate;
-  direction: ltr;
-}
-.sculpture-grid {
-  position: absolute;
-  width: 370px;
-  height: 370px;
-  border-radius: 50%;
-  background:
-    repeating-linear-gradient(0deg, transparent, transparent 39px, #fff03 40px),
-    repeating-linear-gradient(90deg, transparent, transparent 39px, #fff03 40px);
-  mask-image: radial-gradient(circle, black, transparent 70%);
-}
-.sculpture-core {
-  width: 180px;
-  height: 210px;
-  color: #dce4ed;
-  filter: drop-shadow(0 0 22px #c6ddeb2a);
-  transform: rotate(-9deg);
-  z-index: 2;
-}
-.sculpture-core svg {
-  width: 100%;
-  height: 100%;
-}
-.orbit {
-  position: absolute;
-  width: 355px;
-  height: 170px;
-  border: 10px solid transparent;
-  border-top-color: #bfc5cc;
-  border-bottom-color: #343b45;
-  border-left-color: #6e7782;
-  border-right-color: #dce1e6;
-  border-radius: 50%;
-  box-shadow:
-    inset 0 2px 3px #fff9,
-    0 15px 25px #0007,
-    0 -1px 2px #fff6;
-  transform: rotate(-34deg);
-  opacity: 0.9;
-}
-.orbit-two {
-  transform: rotate(49deg);
-  width: 335px;
-  height: 150px;
-  opacity: 0.65;
-  border-width: 8px;
-}
-.orbit-three {
-  transform: rotate(110deg);
-  width: 280px;
-  height: 125px;
-  border-width: 3px;
-  opacity: 0.35;
-}
-.orbit-chip {
-  position: absolute;
-  padding: 8px 14px;
-  border: 1px solid #ffffff20;
-  background: #171a1dd9;
-  color: #cbd4dd;
-  font-size: 10px;
-  border-radius: 8px;
-  z-index: 3;
-  backdrop-filter: blur(15px);
-}
-.chip-top {
-  top: 65px;
-  right: 20px;
-}
-.chip-bottom {
-  bottom: 55px;
-  left: 35px;
-}
-.sculpture-coordinate {
-  position: absolute;
-  bottom: 8px;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 8px;
-  color: #606a76;
-  letter-spacing: 2px;
-  white-space: nowrap;
 }
 .streak-panel {
   display: grid;
@@ -938,18 +818,6 @@ button:disabled {
   top: 40px;
   right: 45px;
 }
-.auth-kicker {
-  position: absolute;
-  top: 54px;
-  left: 40px;
-  font-size: 7px;
-  color: #626e7a;
-  letter-spacing: 1px;
-}
-.auth-visual .learning-sculpture {
-  margin-top: 95px;
-  height: 430px;
-}
 .auth-promise {
   margin: 30px 10px 50px;
 }
@@ -967,14 +835,6 @@ button:disabled {
   color: #727f8c;
   font-size: 11px;
   line-height: 2;
-}
-.auth-index {
-  position: absolute;
-  bottom: 30px;
-  left: 40px;
-  font-size: 8px;
-  letter-spacing: 2px;
-  color: #394652;
 }
 .auth-form-wrap {
   position: relative;
@@ -1753,9 +1613,6 @@ button:disabled {
   .nav-search {
     width: 250px;
   }
-  .hero-bottom {
-    padding: 22px 24px;
-  }
   .streak-panel {
     grid-template-columns: 1fr auto;
   }
@@ -1767,26 +1624,11 @@ button:disabled {
   .auth-visual {
     padding: 30px;
   }
-  .auth-kicker {
-    display: none;
-  }
   .hero-copy h1 {
     font-size: 54px;
   }
   .hero-inner {
     min-height: 550px;
-  }
-  .orbit {
-    width: 290px;
-  }
-  .orbit-two {
-    width: 280px;
-  }
-  .orbit-three {
-    width: 240px;
-  }
-  .chip-top {
-    right: 0;
   }
 }
 @media (max-width: 767px) {
@@ -1857,51 +1699,6 @@ button:disabled {
   .hero-proof {
     font-size: 8px;
     gap: 15px;
-  }
-  .hero-inner .learning-sculpture {
-    min-height: 320px;
-    margin-top: 20px;
-  }
-  .sculpture-core {
-    width: 145px;
-    height: 175px;
-  }
-  .orbit {
-    width: 270px;
-    height: 130px;
-  }
-  .orbit-two {
-    width: 260px;
-    height: 125px;
-  }
-  .orbit-three {
-    width: 230px;
-    height: 100px;
-  }
-  .chip-top {
-    right: 10px;
-    top: 30px;
-  }
-  .chip-bottom {
-    bottom: 30px;
-    left: 10px;
-  }
-  .sculpture-coordinate {
-    font-size: 6px;
-    bottom: 0;
-  }
-  .hero-bottom {
-    flex-direction: column;
-    gap: 14px;
-    padding: 21px 24px;
-    font-size: 9px;
-  }
-  .hero-bottom > div {
-    gap: 20px;
-    flex-wrap: wrap;
-  }
-  .hero-bottom > div span {
-    font-size: 8px;
   }
   .streak-panel {
     grid-template-columns: 1fr;

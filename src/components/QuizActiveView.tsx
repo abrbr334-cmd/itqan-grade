@@ -69,7 +69,7 @@ export const QuizActiveView: React.FC<QuizActiveViewProps> = ({
   const progressPercent = Math.round(((currentIndex + 1) / questions.length) * 100);
 
   return (
-    <div className="min-h-screen bg-[#FDFCFB] text-[#1A1A1A] flex flex-col justify-between text-right">
+    <div className="min-h-screen flex flex-col justify-between text-right">
       
       {/* Top Header Bar */}
       <header className="bg-[#1A1A1A] text-white p-4 border-b border-[#333333]">

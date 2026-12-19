@@ -2,7 +2,8 @@ import { CheckoutPage } from './components/CheckoutPage';
 import { useStudyStreak } from './hooks/useStudyStreak';
 import { useLearningProgress } from './hooks/useLearningProgress';
 import { StreakPanel } from './components/StreakPanel';
-import { Flame, X } from 'lucide-react';
+import { LakeScene } from './components/LakeScene';
+import { Flame, Pause, Play, X } from 'lucide-react';
 import { isCorrectAnswer } from './utils/answers';
 import React, { useState, useEffect } from 'react';
 import {
@@ -39,6 +40,26 @@ const PUBLIC_TABS = new Set(['home', 'pricing', 'checkout', 'login', 'account'])
 type Curriculum = { term1: Subject[]; term2: Subject[]; videos: CurriculumVideo[] };
 
 export default function App() {
+  const [scenePaused, setScenePaused] = useState(() => {
+    try { return localStorage.getItem('itqan:pause-scenery') === 'true'; }
+    catch { return false; }
+  });
+  const motionLabel = scenePaused ? 'تشغيل حركة الخلفية' : 'إيقاف حركة الخلفية';
+  const motionButton = (
+    <button
+      type="button"
+      className="scene-toggle"
+      title={motionLabel}
+      aria-label={motionLabel}
+      onClick={() => {
+        setScenePaused(!scenePaused);
+        try { localStorage.setItem('itqan:pause-scenery', String(!scenePaused)); }
+        catch { /* The in-memory preference still works without storage. */ }
+      }}
+    >
+      {scenePaused ? <Play size={15} /> : <Pause size={15} />}
+    </button>
+  );
   const [requestedTab, setRequestedTab] = useState<string>(() => {
     if (window.location.pathname === '/checkout') return 'checkout';
     return new URLSearchParams(window.location.search).get('login') === 'trial' ? 'login' : 'home';
@@ -352,7 +373,11 @@ export default function App() {
   }, [activeTab]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FDFCFB] text-[#1A1A1A] font-sans antialiased">
+    <div className="itqan min-h-screen flex flex-col antialiased" data-paused={scenePaused} data-page={activeTab}>
+      <div className="study-backdrop">
+        <LakeScene />
+      </div>
+      {activeTab === 'login' && motionButton}
       {notice && (
         <div className="streak-toast" role="status">
           <span className="streak-toast-icon">
@@ -370,6 +395,7 @@ export default function App() {
       {/* Navbar */}
       {activeTab !== 'login' && (
         <Navbar
+          motionButton={motionButton}
           activeTab={activeTab}
           setActiveTab={setActiveTab}
           subjects={subjects}

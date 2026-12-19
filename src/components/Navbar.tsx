@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { Brand } from './Brand';
 import { Search, Flame, ArrowUpLeft, LockKeyhole, User, X } from 'lucide-react';
 interface NavbarProps {
+  motionButton: React.ReactNode;
   activeTab: string;
   setActiveTab: (s: string) => void;
   subjects: Subject[];
@@ -94,6 +95,7 @@ export function Navbar(p: NavbarProps) {
           )}
         </div>
         <div className="nav-tools">
+          {p.motionButton}
           <span
             className={`nav-streak ${p.streakDays ? 'is-active' : ''}`}
             title="يزيد بحل سؤال، مرة واحدة يومياً بتوقيت الرياض"

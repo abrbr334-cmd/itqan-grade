@@ -3,7 +3,7 @@ import {
   ArrowUpLeft,
   Check,
 } from 'lucide-react';
-import { LearningSculpture } from './Brand';
+import { LakeScene } from './LakeScene';
 export function HeroBanner({
   onOpenPricing,
 }: {
@@ -11,7 +11,7 @@ export function HeroBanner({
 }) {
   return (
     <section className="hero-stage">
-      <div className="hero-noise" />
+      <LakeScene />
       <div className="hero-inner">
         <div className="hero-copy">
           <span className="eyebrow light">
@@ -42,7 +42,6 @@ export function HeroBanner({
             </span>
           </div>
         </div>
-        <LearningSculpture />
       </div>
     </section>
   );
