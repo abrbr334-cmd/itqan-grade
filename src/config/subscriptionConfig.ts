@@ -79,7 +79,18 @@ export function createTrialSubscription(planId: SubscriptionPlanId, start = new 
     startsAt: start.toISOString(),
     expiresAt: new Date(start.getTime() + PLAN_TRIALS[planId].days * 86_400_000).toISOString(),
     aiUsageLimit: TRIAL_LIMITS.maxAiRequests,
+    source: 'trial',
   };
+}
+
+export function canStartPlanTrial(planId: SubscriptionPlanId, current: UserSubscription): boolean {
+  if (!PLAN_TRIALS[planId]?.available) return false;
+  if (current.status === 'none') return true;
+  if (planId !== 'term' || current.planId !== 'monthly') return false;
+  if (current.status === 'trial') return true;
+  const wasTrial = current.source === 'trial' ||
+    (current.source === undefined && current.aiUsageLimit === TRIAL_LIMITS.maxAiRequests);
+  return current.status === 'expired' && wasTrial;
 }
 
 export const DEFAULT_USER_ACCOUNT: UserAccount = {

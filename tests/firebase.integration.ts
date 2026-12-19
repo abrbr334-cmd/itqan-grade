@@ -82,7 +82,7 @@ test('actual account entitlement and AI reservations follow verified identity, q
  assert.equal((await db.doc(`entitlements/${uid}`).get()).exists,false);
 });
 
-test('plan trials are issued once to the verified account for the server-selected duration', async () => {
+test('the verified account can start Standard and move to Plus once for the server-selected duration', async () => {
   const createAccount = async (email: string) => {
     const response = await fetch(`${authRoot}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -151,15 +151,42 @@ test('plan trials are issued once to the verified account for the server-selecte
     assert.equal((await requestCurriculum(pending)).status, 403);
     assert.deepEqual((await (await requestAccount(standard)).json()).subscription, standardTrial);
     assert.deepEqual((await (await requestAccount(plus)).json()).subscription, plusTrial);
-    assert.equal((await requestAccount(standard, { planId: 'term' })).status, 409);
+    assert.equal((await requestAccount(plus, { planId: 'monthly' })).status, 409);
+
+    const { source: _trialSource, ...legacyFields } = standardTrial;
+    await doc(standard).set(legacyFields);
+    const upgradeResponses = await Promise.all([
+      requestAccount(standard, { planId: 'term' }), requestAccount(standard, { planId: 'term' }),
+    ]);
+    assert.deepEqual(upgradeResponses.map(response => response.status), [200, 200]);
+    const [upgradedTrial, retriedUpgrade] = await Promise.all(
+      upgradeResponses.map(async response => (await response.json()).subscription),
+    );
+    assert.equal(upgradedTrial.planId, 'term');
+    assert.equal(Date.parse(upgradedTrial.expiresAt) - Date.parse(upgradedTrial.startsAt), 7 * 86_400_000);
+    assert(Date.parse(upgradedTrial.startsAt) >= Date.parse(standardTrial.startsAt));
+    assert.deepEqual(upgradedTrial, retriedUpgrade);
+    assert.deepEqual((await (await requestAccount(standard)).json()).subscription, upgradedTrial);
+    assert.equal((await requestAccount(standard, { planId: 'monthly' })).status, 409);
 
     await doc(standard).update({ expiresAt: '2000-01-01T00:00:00.000Z' });
     assert.equal((await (await requestAccount(standard)).json()).subscription.status, 'expired');
     assert.equal((await requestCurriculum(standard)).status, 403);
     assert.equal((await requestAccount(standard, { planId: 'monthly' })).status, 409);
-    const legacyTrial = { ...standardTrial, expiresAt: new Date(Date.now() + 14 * 86_400_000).toISOString() };
+    assert.equal((await requestAccount(standard, { planId: 'term' })).status, 409);
+    const legacyTrial = { ...legacyFields, expiresAt: new Date(Date.now() + 14 * 86_400_000).toISOString() };
     await doc(legacy).set(legacyTrial);
     assert.deepEqual((await (await requestAccount(legacy)).json()).subscription, legacyTrial);
+    await doc(legacy).update({ expiresAt: '2000-01-01T00:00:00.000Z' });
+    assert.equal((await (await requestAccount(legacy)).json()).subscription.status, 'expired');
+    assert.equal((await requestAccount(legacy, { planId: 'term' })).status, 200);
+
+    const paid = { ...standardTrial, status: 'active', source: 'gumroad', aiUsageLimit: 50 };
+    await doc(pending).set(paid);
+    assert.equal((await requestAccount(pending, { planId: 'term' })).status, 409);
+    assert.deepEqual((await doc(pending).get()).data(), paid);
+    await doc(pending).update({ status: 'expired', expiresAt: '2000-01-01T00:00:00.000Z' });
+    assert.equal((await requestAccount(pending, { planId: 'term' })).status, 409);
   } finally {
     await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
   }

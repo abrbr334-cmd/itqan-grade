@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   SUBSCRIPTION_PLANS,
   PLAN_TRIALS,
+  canStartPlanTrial,
   SubscriptionPlanId,
   UserAccount,
   hasActiveSubscription,
@@ -76,7 +77,7 @@ export function PricingView({ user, onNavigateHome, onSignInForTrial, onOpenSubj
           const trial = PLAN_TRIALS[p.id];
           const locked = p.purchaseAvailable === false;
           const currentTrial = Boolean(firebaseUser) && hasActiveTrial(user) && user.subscription.planId === p.id;
-          const canStartTrial = !firebaseUser || user.subscription.status === 'none';
+          const canStartTrial = canStartPlanTrial(p.id, user.subscription);
           const trialButton = trial.available && (canStartTrial || currentTrial) && (
             <button
               type="button"
@@ -178,7 +179,7 @@ export function PricingView({ user, onNavigateHome, onSignInForTrial, onOpenSubj
         {[
           [
             'هل أقدر أجرب قبل الاشتراك؟',
-            'تبدأ التجربة عند تفعيلها من صفحة الباقات بعد تسجيل الدخول. التجربة متاحة مرة واحدة لكل حساب، ولا تتطلب بطاقة دفع.',
+            'تبدأ التجربة عند التفعيل بعد تسجيل الدخول وبدون بطاقة دفع. إذا بدأت بتجربة Standard، تقدر تنتقل إلى تجربة Plus مرة واحدة.',
           ],
           [
             'هل المعلم الذكي متاح؟',

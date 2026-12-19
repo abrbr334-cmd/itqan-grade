@@ -1,8 +1,8 @@
 import { entitlementCollection } from './billing/runtime';
 import { adminServices, adminConfigured, requestUser } from './admin';
 import {
-  createTrialSubscription, EMPTY_SUBSCRIPTION, PLAN_TRIALS, SUBSCRIPTION_PLANS,
-  TRIAL_LIMITS, type SubscriptionPlanId,
+  canStartPlanTrial, createTrialSubscription, EMPTY_SUBSCRIPTION, PLAN_TRIALS,
+  SUBSCRIPTION_PLANS, TRIAL_LIMITS, type SubscriptionPlanId, type UserSubscription,
 } from '../src/config/subscriptionConfig';
 
 const limits: Record<string, number> = { monthly: 50, term: 150, annual: 400 };
@@ -11,14 +11,19 @@ export async function accountEntitlement(uid: string, trialPlanId?: Subscription
   const ref = db.doc(`${entitlementCollection(uid)}/${uid}`);
   return db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
-    const existing = snap.data();
+    const existing = snap.data() as UserSubscription | undefined;
     const now = new Date();
+    if (trialPlanId) {
+      if (existing?.status === 'trial' && existing.planId === trialPlanId &&
+          Date.parse(existing.expiresAt) > now.getTime()) return existing;
+      if (!canStartPlanTrial(trialPlanId, existing ?? EMPTY_SUBSCRIPTION))
+        throw new Error('TRIAL_UNAVAILABLE');
+      const trial = createTrialSubscription(trialPlanId, now);
+      tx.set(ref, trial);
+      return trial;
+    }
     if (existing) {
       const stillValid = Date.parse(existing.expiresAt) > now.getTime();
-      if (trialPlanId) {
-        if (existing.status === 'trial' && existing.planId === trialPlanId && stillValid) return existing;
-        throw new Error('TRIAL_ALREADY_USED');
-      }
       if (['active', 'trial'].includes(existing.status) && !stillValid) {
         const expired = { ...existing, status: 'expired' };
         tx.update(ref, { status: expired.status });
@@ -26,10 +31,7 @@ export async function accountEntitlement(uid: string, trialPlanId?: Subscription
       }
       return existing;
     }
-    if (!trialPlanId) return EMPTY_SUBSCRIPTION;
-    const data = createTrialSubscription(trialPlanId, now);
-    tx.set(ref, data);
-    return data;
+    return EMPTY_SUBSCRIPTION;
   });
 }
 export function installAccountRoutes(app: any) {
@@ -53,8 +55,8 @@ export function installAccountRoutes(app: any) {
         return res.status(400).json({ error: 'التجربة المجانية غير متاحة لهذه الباقة حاليًا.' });
       return res.json({ subscription: await accountEntitlement(user.uid, plan.id) });
     } catch (error: any) {
-      if (error?.message === 'TRIAL_ALREADY_USED')
-        return res.status(409).json({ error: 'التجربة المجانية متاحة مرة واحدة لكل حساب.' });
+      if (error?.message === 'TRIAL_UNAVAILABLE')
+        return res.status(409).json({ error: 'هذه التجربة غير متاحة لحسابك.' });
       if (error?.message === 'UNAUTHORIZED' || String(error?.code).startsWith('auth/'))
         return res.status(401).json({ error: 'سجّل الدخول لبدء التجربة.' });
       return res.status(503).json({ error: 'تعذّر بدء التجربة. حاول مرة أخرى.' });
