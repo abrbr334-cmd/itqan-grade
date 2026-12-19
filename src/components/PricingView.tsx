@@ -86,7 +86,7 @@ export function PricingView({ user, onNavigateHome, onSignInForTrial, onOpenSubj
               aria-busy={busy === p.id}
             >
               {busy === p.id && <Loader2 size={16} className="animate-spin" />}
-              {currentTrial ? 'انتقل إلى المواد' : busy === p.id ? 'جارٍ بدء التجربة…' : p.id === 'term' ? 'اشترك مجانًا لمدة أسبوع' : 'ابدأ التجربة المجانية'}
+              {currentTrial ? 'انتقل إلى المواد' : busy === p.id ? 'جارٍ بدء التجربة…' : p.id === 'term' ? 'اشتراك أسبوع مجاني' : 'ابدأ التجربة المجانية'}
             </button>
           );
           return (

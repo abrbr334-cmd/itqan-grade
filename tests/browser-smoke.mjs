@@ -48,7 +48,7 @@ try {
   assert.equal(await plus.locator('.plan-trial p').textContent(), 'تجربة مجانية لمدة أسبوع');
   assert.equal(await pro.locator('.plan-trial p').textContent(), 'تجربة مجانية لمدة أسبوع · قريبًا');
   assert(await pro.getByRole('button', {name: 'Pro مقفلة · قريبًا'}).isDisabled());
-  await plus.getByRole('button', {name: 'اشترك مجانًا لمدة أسبوع'}).click();
+  await plus.getByRole('button', {name: 'اشتراك أسبوع مجاني', exact: true}).click();
   await page.getByRole('button', {name: 'المتابعة باستخدام Google'}).waitFor();
   assert.equal(new URL(page.url()).searchParams.get('login'), 'trial');
   await page.reload({waitUntil: 'networkidle'});
