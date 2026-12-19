@@ -17,6 +17,8 @@ service cloud.firestore {
   // Streak and billing are written only by the authenticated server (Admin SDK).
   match /study_streaks/{uid} { allow read, write: if false; }
   match /entitlements/{uid} { allow read, write: if false; }
+  // All billing_* collections (including test data, jobs, orders, intents and audit)
+  // are private to the Admin SDK. Account APIs return only the caller's safe fields.
   match /{document=**} { allow read, write: if false; }
  }
 }

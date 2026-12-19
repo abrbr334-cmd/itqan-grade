@@ -29,7 +29,7 @@ export const SummariesView: React.FC<SummariesViewProps> = ({
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6 text-right">
       
       {/* Header */}
-      <div className="study-banner text-white p-6 sm:p-8 border space-y-2">
+      <div className="bg-[#1A1A1A] text-white p-6 sm:p-8 border border-[#333333] space-y-2">
         <span className="text-[10px] font-bold uppercase tracking-widest text-[#A19D97] block">
           الملخصات الشاملة
         </span>

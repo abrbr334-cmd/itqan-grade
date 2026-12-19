@@ -132,12 +132,8 @@ export function AiTutorModal({
           history: history.slice(-12),
         }),
       });
-      const d = await r.json().catch(() => null);
-      if (!d) throw new Error('خدمة المعلم الذكي غير متصلة بهذه النسخة من إتقان حالياً.');
-      if (!r.ok) throw new Error(typeof d.error === 'string' ? d.error : 'تعذر إكمال الإجابة.');
-      if (typeof d.reply !== 'string' || !d.reply.trim()) {
-        throw new Error('لم تصل إجابة من المعلم. حاول مرة ثانية.');
-      }
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || 'تعذر إكمال الإجابة.');
       if (!controller.signal.aborted) setMessages((prev) => [...prev, { role: 'model', text: d.reply }]);
     } catch (e: any) {
       if (e.name !== 'AbortError' && !controller.signal.aborted)

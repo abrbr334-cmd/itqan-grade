@@ -6,3 +6,12 @@ coverage/
 *.log
 .env*
 !.env.example
+
+dist-server/
+*service-account*.json
+*credentials*.json
+*.pem
+*.key
+
+.firebase/
+*-debug.log

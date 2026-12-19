@@ -27,6 +27,7 @@ import { doc, getDoc, setDoc } from 'firebase/firestore';
 import {
   UserAccount,
   DEFAULT_USER_ACCOUNT,
+  EMPTY_SUBSCRIPTION,
   SubscriptionPlanId,
   SubscriptionStatus,
 } from '../config/subscriptionConfig';
@@ -81,52 +82,76 @@ interface Context {
   ) => Promise<void>;
   syncProgressToFirestore: (p: StudentProgress) => Promise<void>;
   clearAuthError: () => void;
+  refreshSubscription: () => Promise<void>;
+  startTrial: (planId: SubscriptionPlanId) => Promise<void>;
 }
 const AuthContext = createContext<Context | undefined>(undefined);
-const freshGuest = (): UserAccount => {
-  let start = new Date().toISOString();
-  try {
-    start = localStorage.getItem('itqan_trial_started_v2') || start;
-    localStorage.setItem('itqan_trial_started_v2', start);
-  } catch {}
-  return {
-    ...DEFAULT_USER_ACCOUNT,
-    subscription: {
-      ...DEFAULT_USER_ACCOUNT.subscription,
-      startsAt: start,
-      expiresAt: new Date(Date.parse(start) + 14 * 86400000).toISOString(),
-    },
-  };
-};
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
   const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
-  const [userAccount, setUserAccount] = useState<UserAccount>(freshGuest);
+  const [userAccount, setUserAccount] = useState<UserAccount>(DEFAULT_USER_ACCOUNT);
   const [isLoading, setIsLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
   const uidRef = useRef<string | null>(null);
+  const subscriptionRevision = useRef(0);
+  const refreshSubscription = useCallback(async () => {
+    const user = auth.currentUser;
+    if (!user) return;
+    const revision = subscriptionRevision.current;
+    const token = await user.getIdToken();
+    const response = await fetch('/api/account/subscription', { headers: { Authorization: `Bearer ${token}` } });
+    if (!response.ok) throw new Error('SUBSCRIPTION_UNAVAILABLE');
+    const data = await response.json();
+    if (uidRef.current === user.uid && subscriptionRevision.current === revision) {
+      setUserAccount(prev => prev.id === user.uid ? { ...prev, subscription: data.subscription } : prev);
+    }
+  }, []);
+  const startTrial = useCallback(async (planId: SubscriptionPlanId) => {
+    const user = auth.currentUser;
+    if (!user) throw new Error('سجّل الدخول لبدء التجربة.');
+    const token = await user.getIdToken();
+    const response = await fetch('/api/account/trial', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ planId }),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'تعذّر بدء التجربة. حاول مرة أخرى.');
+    if (uidRef.current !== user.uid) throw new Error('تغيّر الحساب. تحقّق من حسابك الحالي.');
+    subscriptionRevision.current++;
+    setUserAccount(prev => prev.id === user.uid ? { ...prev, subscription: data.subscription } : prev);
+  }, []);
+  useEffect(() => {
+    const refresh = () => { void refreshSubscription().catch(() => {}); };
+    window.addEventListener('focus', refresh);
+    const timer = window.setInterval(refresh, 60000);
+    return () => { window.removeEventListener('focus', refresh); window.clearInterval(timer); };
+  }, [refreshSubscription]);
   useEffect(() => {
     getRedirectResult(auth).catch((e) =>
       setAuthError(authErrorMessage(e.code)),
     );
     return onAuthStateChanged(auth, (user) => {
+      subscriptionRevision.current++;
       uidRef.current = user?.uid || null;
       setFirebaseUser(user);
       setIsLoading(false);
       if (user) setAuthError(null);
       if (!user) {
-        setUserAccount(freshGuest());
+        setUserAccount(DEFAULT_USER_ACCOUNT);
         return;
       }
       const base = {
-        ...freshGuest(),
+        ...DEFAULT_USER_ACCOUNT,
         id: user.uid,
         name: user.displayName || 'طالب إتقان',
         email: user.email || '',
+        subscription: EMPTY_SUBSCRIPTION,
       };
       setUserAccount(base);
+      void refreshSubscription().catch(() => setSyncMessage('تعذر التحقق من الاشتراك. حاول تحديث الحالة لاحقًا.'));
       const ref = doc(db, 'users', user.uid);
       getDoc(ref)
         .then(async (snap) => {
@@ -146,17 +171,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
               createdAt: new Date().toISOString(),
               updatedAt: new Date().toISOString(),
             });
-          }
-          const token = await user.getIdToken();
-          const r = await fetch('/api/account/subscription', {
-            headers: { Authorization: `Bearer ${token}` },
-          });
-          if (r.ok && uidRef.current === user.uid) {
-            const data = await r.json();
-            setUserAccount((prev) => ({
-              ...prev,
-              subscription: data.subscription,
-            }));
           }
 
           setSyncMessage(null);
@@ -214,7 +228,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const signOutUser = async () => {
     try {
       await signOut(auth);
-      setUserAccount(freshGuest());
+      setUserAccount(DEFAULT_USER_ACCOUNT);
     } catch {
       setAuthError('تعذر تسجيل الخروج. حاول مجدداً.');
     }
@@ -271,6 +285,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         updateUserAccount,
         updateUserSubscription,
         syncProgressToFirestore,
+        refreshSubscription,
+        startTrial,
         clearAuthError: () => setAuthError(null),
       }}
     >

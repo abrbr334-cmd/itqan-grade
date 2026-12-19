@@ -104,7 +104,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                 </span>
               </div>
               <span className="text-[11px] text-[#A19D97] block mt-0.5">
-                وصول كامل طوال الفصل الدراسي الأول
+                اشتراك شهري
               </span>
             </div>
 
@@ -134,7 +134,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
               }}
               className="w-full py-2.5 bg-transparent border border-[#3A3A3A] text-[#C0BCB6] hover:text-white hover:border-white font-bold text-xs transition-colors"
             >
-              عرض جميع الباقات (الشهرية • الفصلية • السنوية)
+              عرض جميع الباقات الشهرية
             </button>
 
             {!firebaseUser && (
@@ -161,7 +161,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
         {/* Footer Guarantee */}
         <div className="p-3 bg-[#111111] border-t border-[#262626] flex items-center justify-center gap-2 text-[10px] text-[#A19D97]">
           <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-          <span>دفع آمن 100% يدعم مدى وApple Pay والبطاقات الائتمانية</span>
+          <span>معاينة الدفع — لا يتم خصم أي مبلغ</span>
         </div>
 
       </div>

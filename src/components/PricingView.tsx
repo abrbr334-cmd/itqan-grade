@@ -1,9 +1,14 @@
 import React, { useState } from 'react';
 import {
   SUBSCRIPTION_PLANS,
+  PLAN_TRIALS,
+  canStartPlanTrial,
+  SubscriptionPlanId,
   UserAccount,
   hasActiveSubscription,
+  hasActiveTrial,
 } from '../config/subscriptionConfig';
+import { useAuth } from '../context/AuthContext';
 import {
   Check,
   ArrowUpLeft,
@@ -11,33 +16,33 @@ import {
   ChevronDown,
   Sparkles,
   Loader2,
+  LockKeyhole,
 } from 'lucide-react';
 interface Props {
   user: UserAccount;
-  onSubscribeSuccess: (s: string) => void;
   onNavigateHome: () => void;
+  onSignInForTrial: () => void;
+  onOpenSubjects: () => void;
+  onOpenCheckout?: (id: string) => void;
 }
-export function PricingView({ user, onNavigateHome }: Props) {
-  const [busy, setBusy] = useState('');
+export function PricingView({ user, onNavigateHome, onSignInForTrial, onOpenSubjects, onOpenCheckout }: Props) {
+  const { firebaseUser, isLoading, startTrial } = useAuth();
+  const [busy, setBusy] = useState<SubscriptionPlanId | null>(null);
   const [error, setError] = useState('');
-  const checkout = async (id: string) => {
+  const checkout = (id: string) => window.location.assign('/checkout?plan='+encodeURIComponent(id));
+  const beginTrial = async (id: SubscriptionPlanId) => {
+    if (!firebaseUser) {
+      onSignInForTrial();
+      return;
+    }
     setBusy(id);
     setError('');
     try {
-      const r = await fetch('/api/subscription/checkout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ planId: id }),
-      });
-      const d = await r.json();
-      if (!r.ok) throw new Error(d.error);
-      if (typeof d.url !== 'string' || !d.url.startsWith('https://'))
-        throw new Error('رابط الدفع غير متاح.');
-      window.location.assign(d.url);
-    } catch (e: any) {
-      setError(e.message || 'تعذر فتح صفحة الدفع.');
+      await startTrial(id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'تعذّر بدء التجربة. حاول مرة أخرى.');
     } finally {
-      setBusy('');
+      setBusy(null);
     }
   };
   return (
@@ -54,9 +59,7 @@ export function PricingView({ user, onNavigateHome }: Props) {
           <span>فرصتك لبكرة.</span>
         </h1>
         <p>
-          اختر المساحة التي تناسب مذاكرتك.
-          <br />
-          أدوات واضحة، ومزايا تعرفها قبل الاشتراك.
+          فعّل اشتراكًا أو تجربة مجانية للوصول إلى المواد والأسئلة.
         </p>
         <span className="billing-pill">
           اشتراك شهري <span>بالريال السعودي</span>
@@ -71,6 +74,22 @@ export function PricingView({ user, onNavigateHome }: Props) {
         {SUBSCRIPTION_PLANS.map((p, i) => {
           const current =
             hasActiveSubscription(user) && user.subscription.planId === p.id;
+          const trial = PLAN_TRIALS[p.id];
+          const locked = p.purchaseAvailable === false;
+          const currentTrial = Boolean(firebaseUser) && hasActiveTrial(user) && user.subscription.planId === p.id;
+          const canStartTrial = canStartPlanTrial(p.id, user.subscription);
+          const trialButton = trial.available && (canStartTrial || currentTrial) && (
+            <button
+              type="button"
+              className={p.popular ? 'btn-light' : 'plan-trial-button'}
+              disabled={isLoading || busy !== null}
+              onClick={currentTrial ? onOpenSubjects : () => beginTrial(p.id)}
+              aria-busy={busy === p.id}
+            >
+              {busy === p.id && <Loader2 size={16} className="animate-spin" />}
+              {currentTrial ? 'انتقل إلى المواد' : busy === p.id ? 'جارٍ بدء التجربة…' : p.id === 'term' ? 'اشتراك أسبوع مجاني' : 'ابدأ التجربة المجانية'}
+            </button>
+          );
           return (
             <article
               key={p.id}
@@ -93,20 +112,25 @@ export function PricingView({ user, onNavigateHome }: Props) {
                   ر.س<small>في الشهر</small>
                 </div>
               </div>
-              <button
-                disabled={Boolean(busy) || current}
-                className={p.popular ? 'btn-light' : 'btn-dark'}
-                onClick={() => checkout(p.id)}
-              >
-                {busy === p.id ? (
-                  <Loader2 size={18} className="animate-spin" />
-                ) : current ? (
-                  'خطتك الحالية'
+              <div className="plan-trial">
+                <p>تجربة مجانية لمدة {trial.label}{!trial.available && ' · قريبًا'}</p>
+                {trialButton}
+                {locked ? (
+                  <button className="plan-trial-button" type="button" disabled>
+                    <LockKeyhole size={16} /> Pro مقفلة · قريبًا
+                  </button>
                 ) : (
-                  `اختر ${p.name.split(' ')[1]}`
+                  <button
+                    type="button"
+                    disabled={current || busy !== null}
+                    className={p.popular && trialButton ? 'plan-trial-button' : p.popular ? 'btn-light' : 'btn-dark'}
+                    onClick={() => onOpenCheckout ? onOpenCheckout(p.id) : checkout(p.id)}
+                  >
+                    {current ? 'خطتك الحالية' : p.popular ? 'اشتراك Plus شهري' : `اختر ${p.name.split(' ')[1]}`}
+                    <ArrowUpLeft size={17} />
+                  </button>
                 )}
-                <ArrowUpLeft size={17} />
-              </button>
+              </div>
               <div className="plan-divider" />
               <ul>
                 {p.features.map((f) => (
@@ -116,9 +140,7 @@ export function PricingView({ user, onNavigateHome }: Props) {
                   </li>
                 ))}
               </ul>
-              <small className="plan-foot">
-                تُفعّل المزايا بعد تأكيد الدفع.
-              </small>
+              {!locked && <small className="plan-foot">راجع تفاصيل الدفع الآمن قبل إتمام الاشتراك.</small>}
             </article>
           );
         })}
@@ -137,10 +159,9 @@ export function PricingView({ user, onNavigateHome }: Props) {
             </thead>
             <tbody>
               {[
-                ['الدروس والأسئلة المتاحة', 'متاح', 'متاح', 'متاح'],
-                ['رسائل المعلم شهرياً', '50', '150', '400'],
-                ['نتائج الاختبارات وسجل الأخطاء', 'متاح', 'متاح', 'متاح'],
-                ['عرض وحفظ الملخصات PDF', 'متاح', 'متاح', 'متاح'],
+                ['الدروس والأسئلة المتاحة', 'متاح', 'متاح', 'قريبًا'],
+                ['نتائج الاختبارات وسجل الأخطاء', 'متاح', 'متاح', 'قريبًا'],
+                ['عرض وحفظ الملخصات PDF', 'متاح', 'متاح', 'قريبًا'],
               ].map((row) => (
                 <tr key={row[0]}>
                   {row.map((v, i) =>
@@ -158,11 +179,11 @@ export function PricingView({ user, onNavigateHome }: Props) {
         {[
           [
             'هل أقدر أجرب قبل الاشتراك؟',
-            'الحساب الجديد يبدأ بتجربة لمدة 14 يوماً للمحتوى المتاح. لا نطلب بيانات بطاقة لبدء التجربة.',
+            'تبدأ التجربة عند التفعيل بعد تسجيل الدخول وبدون بطاقة دفع. إذا بدأت بتجربة Standard، تقدر تنتقل إلى تجربة Plus مرة واحدة.',
           ],
           [
-            'هل المعلم يعطي إجابات جاهزة ومكررة؟',
-            'المعلم يستخدم السؤال وسياق الدرس والمحادثة لإعداد إجابة. إذا كانت خدمة الذكاء الاصطناعي غير متاحة، يظهر تنبيه واضح.',
+            'هل المعلم الذكي متاح؟',
+            'المعلم الذكي مقفل حاليًا.',
           ],
           [
             'متى يتفعّل الاشتراك؟',

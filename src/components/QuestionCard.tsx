@@ -2,7 +2,7 @@ import { AnswerInput } from './AnswerInput';
 import { isCorrectAnswer } from '../utils/answers';
 import React, { useState, useEffect } from 'react';
 import { Question } from '../types';
-import { CheckCircle2, XCircle, HelpCircle, Bookmark, BookmarkCheck, ArrowLeft, RefreshCw, Sparkles } from 'lucide-react';
+import { CheckCircle2, XCircle, HelpCircle, Bookmark, BookmarkCheck, ArrowLeft, RefreshCw } from 'lucide-react';
 
 interface QuestionCardProps {
   question: Question;
@@ -31,8 +31,6 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
   const [orderedItems, setOrderedItems] = useState<string[]>([]);
   const [submitted, setSubmitted] = useState(false);
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
-  const [aiExplanation, setAiExplanation] = useState<string | null>(null);
-  const [aiLoading, setAiLoading] = useState(false);
 
   // Reset state on question change
   useEffect(() => {
@@ -42,47 +40,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
     setOrderedItems(question.orderingItems ? [...question.orderingItems].sort(() => Math.random() - 0.5) : []);
     setSubmitted(false);
     setIsCorrect(null);
-    setAiExplanation(null);
-    setAiLoading(false);
   }, [question.id]);
-
-  const handleRequestAiExplanation = async (mode: 'standard' | 'simpler') => {
-    if (aiLoading) return;
-    setAiLoading(true);
-
-    try {
-      const correctVal = typeof question.correctAnswer === 'number' && question.options
-        ? question.options[question.correctAnswer]
-        : String(question.correctAnswer);
-
-      const userVal = typeof userAnswer === 'number' && question.options
-        ? question.options[userAnswer]
-        : String(userAnswer);
-
-      const res = await fetch('/api/gemini/explain-question', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          questionText: question.question,
-          options: question.options,
-          correctAnswer: correctVal,
-          userAnswer: userVal,
-          mode
-        })
-      });
-
-      if (res.ok) {
-        const data = await res.json();
-        setAiExplanation(data.explanation || 'تم شرح المسألة بنجاح.');
-      } else {
-        setAiExplanation('تعذر الاتصال بالمعلم حالياً. الشرح الأصلي: ' + question.explanation);
-      }
-    } catch (e) {
-      setAiExplanation('الشرح الأصلي للسؤال: ' + question.explanation);
-    } finally {
-      setAiLoading(false);
-    }
-  };
 
   const handleSubmit = (chosenAnswer?: any) => {
     if (submitted) return;
@@ -332,55 +290,12 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
             </span>
             <p className="leading-relaxed">{question.explanation}</p>
 
-            {/* AI Explanation Actions */}
-            <div className="pt-2 border-t border-[#E5E2DE] flex flex-wrap items-center gap-2">
-              <button
-                onClick={() => handleRequestAiExplanation('standard')}
-                disabled={aiLoading}
-                className="px-3 py-1.5 bg-[#1A1A1A] text-white text-[11px] font-bold flex items-center gap-1.5 hover:bg-[#333333] transition-colors"
-              >
-                <Sparkles className="w-3 h-3 text-amber-400" />
-                <span>اشرح لي بالمعلم الذكي</span>
-              </button>
-
-              <button
-                onClick={() => handleRequestAiExplanation('simpler')}
-                disabled={aiLoading}
-                className="px-3 py-1.5 bg-white text-[#1A1A1A] border border-[#1A1A1A] text-[11px] font-bold flex items-center gap-1.5 hover:bg-[#F8F6F3] transition-colors"
-              >
-                <Sparkles className="w-3 h-3 text-blue-500" />
-                <span>اشرح بطريقة أبسط</span>
-              </button>
-            </div>
-
-            {/* AI Explanation Box */}
-            {aiLoading && (
-              <div className="p-3 bg-white border border-[#E5E2DE] text-[#1A1A1A] flex items-center gap-2 animate-pulse mt-2">
-                <Sparkles className="w-4 h-4 animate-spin text-[#1A1A1A]" />
-                <span className="text-[11px] font-bold">جاري صياغة الشرح الذكي المناسب لمنهج أول ثانوي...</span>
-              </div>
-            )}
-
-            {aiExplanation && !aiLoading && (
-              <div className="p-3.5 bg-white border-2 border-[#1A1A1A] space-y-1.5 mt-2 animate-fade-in text-right">
-                <div className="flex items-center gap-1.5 text-[#1A1A1A] font-bold text-[11px]">
-                  <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                  <span>توضيح المعلم الذكي:</span>
-                </div>
-                <p className="text-xs text-[#1A1A1A] leading-relaxed whitespace-pre-line font-medium">
-                  {aiExplanation}
-                </p>
-              </div>
-            )}
           </div>
 
           {/* Action Button: Next Question */}
           <div className="flex items-center justify-end pt-2">
             <button
-              onClick={() => {
-                setAiExplanation(null);
-                onNextQuestion();
-              }}
+              onClick={onNextQuestion}
               className="px-6 py-3 bg-[#1A1A1A] text-white font-bold text-xs uppercase tracking-wider hover:bg-[#333333] transition-colors flex items-center gap-2"
             >
               <span>{isLastQuestion ? 'إنهاء الأسئلة' : 'السؤال التالي'}</span>

@@ -7,6 +7,7 @@ interface Props {
   onOpenLesson: (s: string, u: string, l: string) => void;
   onOpenMistakes: () => void;
   onBrowseSubjects: () => void;
+  canStudy: boolean;
 }
 export function ContinueLearning(p: Props) {
   const last = p.progress.lastOpenedLesson;
@@ -27,22 +28,21 @@ export function ContinueLearning(p: Props) {
       </div>
       <div className="steps-grid">
         <button
-          onClick={() =>
-            lesson && p.onOpenLesson(subject.id, unit.id, lesson.id)
-          }
+          onClick={() => lesson
+            ? p.onOpenLesson(subject.id, unit.id, lesson.id)
+            : p.onBrowseSubjects()}
         >
           <span className="step-no">01</span>
           <Play size={22} />
           <h3>{last ? 'أكمل من حيث توقفت' : 'ابدأ أول درس'}</h3>
-          <p>{lesson?.title}</p>
-          <small>{subject?.title}</small>
+          {p.canStudy && <><p>{lesson?.title}</p><small>{subject?.title}</small></>}
           <ArrowUpLeft className="step-arrow" size={20} />
         </button>
         <button onClick={p.onBrowseSubjects}>
           <span className="step-no">02</span>
           <BookOpen size={22} />
           <h3>انتقل إلى المواد</h3>
-          <p>اختر المادة التي تريد دراستها.</p>
+          <p>اختر المادة التي تبي تذاكرها.</p>
           <ArrowUpLeft className="step-arrow" size={20} />
         </button>
         <button onClick={p.onOpenMistakes}>

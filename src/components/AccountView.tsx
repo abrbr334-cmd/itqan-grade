@@ -1,8 +1,10 @@
+import { OrdersView } from './OrdersView';
 import React, { useState } from 'react';
 import {
   UserAccount,
   SUBSCRIPTION_PLANS,
   hasActiveSubscription,
+  hasActiveTrial,
 } from '../config/subscriptionConfig';
 import { StudentProgress, Subject } from '../types';
 import { useAuth } from '../context/AuthContext';
@@ -27,6 +29,7 @@ import {
 } from 'lucide-react';
 interface Props {
   user: UserAccount;
+  canStudy: boolean;
   onUpdateUser: (x: any) => void;
   onNavigatePricing: () => void;
   progress: StudentProgress;
@@ -37,7 +40,7 @@ interface Props {
 }
 export function AccountView(p: Props) {
   const a = useAuth();
-  const [section, setSection] = useState<'overview' | 'achievements' | 'courses' | 'profile' | 'settings'>('overview');
+  const [section, setSection] = useState<'overview' | 'achievements' | 'courses' | 'profile' | 'settings' | 'orders'>('overview');
   const [courseFilter, setCourseFilter] = useState<'all' | 'active' | 'completed'>('all');
   const [displayName, setDisplayName] = useState(p.user.name);
   const [saving, setSaving] = useState(false);
@@ -82,6 +85,9 @@ export function AccountView(p: Props) {
   const plan = SUBSCRIPTION_PLANS.find(
     (x) => x.id === p.user.subscription.planId,
   );
+  const paid = hasActiveSubscription(p.user);
+  const trial = Boolean(a.firebaseUser) && hasActiveTrial(p.user);
+  const subscriptionTitle = trial ? `تجربة ${plan?.name}` : paid ? plan?.name : 'تجربتك مع إتقان';
   return (
     <div className="account-page account-layout" dir="rtl">
       <aside className="account-sidebar" aria-label="قائمة حسابي">
@@ -89,20 +95,20 @@ export function AccountView(p: Props) {
         <nav>
           <button className={section === 'overview' ? 'is-active' : ''} onClick={() => setSection('overview')} aria-current={section === 'overview' ? 'page' : undefined}><LayoutDashboard size={19} />لوحة التحكم</button>
           <button className={section === 'profile' ? 'is-active' : ''} onClick={() => setSection('profile')} aria-current={section === 'profile' ? 'page' : undefined}><UserRound size={19} />ملفي الشخصي</button>
-          <button className={section === 'achievements' ? 'is-active' : ''} onClick={() => setSection('achievements')} aria-current={section === 'achievements' ? 'page' : undefined}><Trophy size={19} />إنجازاتي</button>
-          <button className={section === 'courses' ? 'is-active' : ''} onClick={() => setSection('courses')} aria-expanded={section === 'courses'}><BookOpen size={19} />الدورات<ChevronDown size={16} /></button>
-          {section === 'courses' && <div className="account-course-subnav">
+          <button className={section === 'achievements' ? 'is-active' : ''} onClick={() => p.canStudy ? setSection('achievements') : p.onNavigatePricing()} aria-current={section === 'achievements' ? 'page' : undefined}><Trophy size={19} />إنجازاتي</button>
+          <button className={section === 'courses' ? 'is-active' : ''} onClick={() => p.canStudy ? setSection('courses') : p.onNavigatePricing()} aria-expanded={p.canStudy && section === 'courses'}><BookOpen size={19} />الدورات<ChevronDown size={16} /></button>
+          {p.canStudy && section === 'courses' && <div className="account-course-subnav">
             {([['all', 'كل الدورات'], ['active', 'الدورات النشطة'], ['completed', 'الدورات المكتملة']] as const).map(([id, label]) =>
               <button key={id} className={courseFilter === id ? 'is-active' : ''} onClick={() => setCourseFilter(id)} aria-current={courseFilter === id ? 'page' : undefined}>{label}<span>{counts[id]}</span></button>)}
           </div>}
-          <button className="account-orders-locked" disabled aria-describedby="account-orders-hint"><ShoppingBag size={19} />تاريخ الطلب<LockKeyhole size={15} /></button>
-          <p id="account-orders-hint" className="account-orders-hint">مقفل حتى ربط بوابة الدفع</p>
+          <button className={section === 'orders' ? 'is-active' : ''} onClick={() => setSection('orders')} aria-current={section === 'orders' ? 'page' : undefined}><ShoppingBag size={19} />الطلبات والمدفوعات</button>
           <button className={section === 'settings' ? 'is-active' : ''} onClick={() => setSection('settings')} aria-current={section === 'settings' ? 'page' : undefined}><Settings size={19} />الإعدادات</button>
         </nav>
         <button className="account-sidebar-plan" onClick={p.onNavigatePricing}>إدارة الاشتراك<ArrowUpLeft size={16} /></button>
         {a.firebaseUser && <button className="account-sidebar-logout" onClick={a.signOutUser}><LogOut size={17} />تسجيل الخروج</button>}
       </aside>
       <div className="account-content">
+      {section === 'orders' && <OrdersView />}
       {section === 'profile' && <section className="account-profile">
         <span className="eyebrow">بيانات حسابك</span><h1>ملفي الشخصي</h1><p>معلوماتك الأساسية في إتقان.</p>
         <div className="account-detail-card">
@@ -127,10 +133,10 @@ export function AccountView(p: Props) {
           <button className="btn-dark" disabled={saving || !displayName.trim()} type="submit">{saving ? 'جارٍ الحفظ…' : 'حفظ التغييرات'}</button>
           {settingsMessage && <p role="status">{settingsMessage}</p>}
         </form> : <div className="account-detail-card"><p>سجّل دخولك لإدارة بيانات حسابك.</p><button className="btn-dark" onClick={() => p.onNavigateTab('login')}>تسجيل الدخول</button></div>}
-        <div className="account-detail-card"><h2>الاشتراك</h2><p>{hasActiveSubscription(p.user) ? plan?.name : 'تجربتك مع إتقان'}</p><button className="btn-dark" onClick={p.onNavigatePricing}>عرض الخطط وإدارة الاشتراك<ArrowUpLeft size={16} /></button></div>
+        <div className="account-detail-card"><h2>الاشتراك</h2><p>{subscriptionTitle}</p><button className="btn-dark" onClick={p.onNavigatePricing}>عرض الخطط وإدارة الاشتراك<ArrowUpLeft size={16} /></button></div>
       </section>}
 
-      {section === 'overview' && <>
+      {(section === 'overview' || (!p.canStudy && (section === 'courses' || section === 'achievements'))) && <>
       <header className="account-hero">
         <div className="account-avatar">
           {a.firebaseUser?.photoURL ? (
@@ -156,9 +162,9 @@ export function AccountView(p: Props) {
         </div>
         <button
           className="btn-light"
-          onClick={() => p.onNavigateTab(a.firebaseUser ? 'subjects' : 'login')}
+          onClick={() => p.onNavigateTab('subjects')}
         >
-          {a.firebaseUser ? 'تابع التعلم' : 'تسجيل الدخول'}
+          {p.canStudy ? 'تابع التعلم' : 'انتقل إلى الاشتراكات'}
           <ArrowUpLeft size={18} />
         </button>
       </header>
@@ -181,12 +187,14 @@ export function AccountView(p: Props) {
         <section>
           <span className="eyebrow">الاشتراك</span>
           <h2>
-            {hasActiveSubscription(p.user) ? plan?.name : 'تجربتك مع إتقان'}
+            {subscriptionTitle}
           </h2>
           <p>
-            {hasActiveSubscription(p.user)
-              ? `متاح حتى ${new Date(p.user.subscription.expiresAt).toLocaleDateString('ar-SA')}`
-              : 'جرّب المحتوى ثم اختر المساحة التي تناسبك.'}
+            {trial
+              ? `تنتهي تجربتك في ${new Date(p.user.subscription.expiresAt).toLocaleString('ar-SA', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Riyadh' })} بتوقيت الرياض.`
+              : paid
+                ? `متاح حتى ${new Date(p.user.subscription.expiresAt).toLocaleDateString('ar-SA')}`
+                : 'جرّب المحتوى ثم اختر المساحة التي تناسبك.'}
           </p>
           <button className="btn-dark" onClick={p.onNavigatePricing}>
             إدارة خطتك
@@ -209,7 +217,7 @@ export function AccountView(p: Props) {
         </section>
       </div>
       </>}
-      {section === 'achievements' && <section className="account-achievements">
+      {p.canStudy && section === 'achievements' && <section className="account-achievements">
         <span className="eyebrow">كل خطوة تصنع فرقًا</span><h1>إنجازاتي</h1><p>رحلتك في إتقان بالأرقام، من واقع تقدّمك.</p>
         <div className="account-stats">
           {[[BookOpen, 'دروس مكتملة', completedIds.size], [CheckCircle2, 'دورات مكتملة', counts.completed],
@@ -221,7 +229,7 @@ export function AccountView(p: Props) {
         </div>
         <button className="back-link" onClick={() => p.onNavigateTab('progress')}>عرض تفاصيل التقدم<ArrowUpLeft size={16} /></button>
       </section>}
-      {section === 'courses' && <section className="account-courses">
+      {p.canStudy && section === 'courses' && <section className="account-courses">
         <span className="eyebrow">تعلّم على وتيرتك</span><h1>الدورات</h1><p>جميع المواد في مكان واحد، وتقدّمك محفوظ مع كل درس.</p>
         <div className="account-course-tabs" role="tablist" aria-label="تصفية الدورات">
           {([['all', 'كل الدورات'], ['active', 'الدورات النشطة'], ['completed', 'الدورات المكتملة']] as const).map(([id, label]) =>
