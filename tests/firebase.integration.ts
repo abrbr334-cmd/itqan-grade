@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { initializeApp, deleteApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
+import express from 'express';
 import { FirestoreStore } from '../server/billing/store';
 import { lifecycleContract } from './fixtures';
 if (!process.env.FIRESTORE_EMULATOR_HOST || !process.env.FIREBASE_AUTH_EMULATOR_HOST) throw new Error('Run only through npm run test:firebase');
@@ -64,7 +65,9 @@ test('actual account entitlement and AI reservations follow verified identity, q
  const login=await response.json();assert(response.ok);
  const req={headers:{authorization:`Bearer ${login.idToken}`},body:{uid:'attacker'}};
  assert.equal((await requestUser(req)).uid,uid);
- const trial=await accountEntitlement(uid);assert.equal(trial.status,'trial');
+ assert.equal((await accountEntitlement(uid)).status, 'none');
+ await assert.rejects(() => reserveAiMessage(req), /SUBSCRIPTION_EXPIRED/);
+ const trial=await accountEntitlement(uid, 'monthly');assert.equal(trial.status,'trial');
  const path=`billing_test_entitlements/${uid}`;
  const base={...trial,status:'active',planId:'monthly',expiresAt:new Date(Date.now()+86400000).toISOString(),periodKey:'p1',aiUsageCount:49};
  await db.doc(path).set(base);
@@ -77,4 +80,72 @@ test('actual account entitlement and AI reservations follow verified identity, q
  assert.equal((await accountEntitlement(uid)).status,'expired');
  await assert.rejects(()=>reserveAiMessage(req),/SUBSCRIPTION_EXPIRED/);
  assert.equal((await db.doc(`entitlements/${uid}`).get()).exists,false);
+});
+
+test('plan trials are issued once to the verified account for the server-selected duration', async () => {
+  const createAccount = async (email: string) => {
+    const response = await fetch(`${authRoot}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password: 'fixture-password', returnSecureToken: true }),
+    });
+    const account = await response.json();
+    assert(response.ok, JSON.stringify(account));
+    return account;
+  };
+  const [standard, plus, pending, legacy] = await Promise.all(
+    ['standard', 'plus', 'pending', 'legacy'].map(name => createAccount(`${name}@example.test`)),
+  );
+  const { installAccountRoutes } = await import('../server/entitlements');
+  const api = express();
+  api.use(express.json());
+  installAccountRoutes(api);
+  const server = await new Promise<ReturnType<typeof api.listen>>(resolve => {
+    const listening = api.listen(0, '127.0.0.1', () => resolve(listening));
+  });
+  const address = server.address();
+  assert(address && typeof address !== 'string');
+  const requestAccount = (account: typeof standard | null, body?: object) => fetch(
+    `http://127.0.0.1:${address.port}/api/account/${body ? 'trial' : 'subscription'}`,
+    {
+      method: body ? 'POST' : 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(account ? { Authorization: `Bearer ${account.idToken}` } : {}),
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    },
+  );
+  try {
+    const doc = (account: typeof standard) => db.doc(`entitlements/${account.localId}`);
+    assert.equal((await requestAccount(null, { planId: 'term' })).status, 401);
+    assert.equal((await requestAccount(pending, { planId: 'annual' })).status, 400);
+    assert.equal((await (await requestAccount(pending)).json()).subscription.status, 'none');
+    assert.equal((await doc(pending).get()).exists, false);
+
+    const standardResponse = await requestAccount(standard, { planId: 'monthly', uid: plus.localId, expiresAt: '2099-01-01' });
+    assert.equal(standardResponse.status, 200);
+    const standardTrial = (await standardResponse.json()).subscription;
+    assert.equal(standardTrial.planId, 'monthly');
+    assert.equal(Date.parse(standardTrial.expiresAt) - Date.parse(standardTrial.startsAt), 2 * 86_400_000);
+    assert.equal((await doc(plus).get()).exists, false);
+
+    const plusResponses = await Promise.all([requestAccount(plus, { planId: 'term' }), requestAccount(plus, { planId: 'term' })]);
+    assert.deepEqual(plusResponses.map(response => response.status), [200, 200]);
+    const [plusTrial, retriedTrial] = await Promise.all(plusResponses.map(async response => (await response.json()).subscription));
+    assert.equal(plusTrial.planId, 'term');
+    assert.equal(Date.parse(plusTrial.expiresAt) - Date.parse(plusTrial.startsAt), 7 * 86_400_000);
+    assert.deepEqual(plusTrial, retriedTrial);
+    assert.deepEqual((await (await requestAccount(standard)).json()).subscription, standardTrial);
+    assert.deepEqual((await (await requestAccount(plus)).json()).subscription, plusTrial);
+    assert.equal((await requestAccount(standard, { planId: 'term' })).status, 409);
+
+    await doc(standard).update({ expiresAt: '2000-01-01T00:00:00.000Z' });
+    assert.equal((await (await requestAccount(standard)).json()).subscription.status, 'expired');
+    assert.equal((await requestAccount(standard, { planId: 'monthly' })).status, 409);
+    const legacyTrial = { ...standardTrial, expiresAt: new Date(Date.now() + 14 * 86_400_000).toISOString() };
+    await doc(legacy).set(legacyTrial);
+    assert.deepEqual((await (await requestAccount(legacy)).json()).subscription, legacyTrial);
+  } finally {
+    await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+  }
 });

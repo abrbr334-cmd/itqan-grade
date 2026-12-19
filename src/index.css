@@ -1280,6 +1280,30 @@ button:disabled {
   font-size: 11px;
   justify-content: space-between;
 }
+.plan-trial {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-height: 72px;
+  margin-top: 16px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.plan-trial-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  font: inherit;
+  color: inherit;
+}
+.plan-trial-button:disabled {
+  opacity: .65;
+}
 .plan-divider {
   height: 1px;
   background: #e9edf0;

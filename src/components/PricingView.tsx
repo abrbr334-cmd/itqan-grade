@@ -1,9 +1,13 @@
 import React, { useState } from 'react';
 import {
   SUBSCRIPTION_PLANS,
+  PLAN_TRIALS,
+  SubscriptionPlanId,
   UserAccount,
   hasActiveSubscription,
+  hasActiveTrial,
 } from '../config/subscriptionConfig';
+import { useAuth } from '../context/AuthContext';
 import {
   Check,
   ArrowUpLeft,
@@ -14,14 +18,30 @@ import {
 } from 'lucide-react';
 interface Props {
   user: UserAccount;
-  onSubscribeSuccess: (s: string) => void;
   onNavigateHome: () => void;
+  onSignInForTrial: () => void;
   onOpenCheckout?: (id: string) => void;
 }
-export function PricingView({ user, onNavigateHome, onOpenCheckout }: Props) {
-  const [busy, setBusy] = useState('');
+export function PricingView({ user, onNavigateHome, onSignInForTrial, onOpenCheckout }: Props) {
+  const { firebaseUser, isLoading, startTrial } = useAuth();
+  const [busy, setBusy] = useState<SubscriptionPlanId | null>(null);
   const [error, setError] = useState('');
   const checkout = (id: string) => window.location.assign('/checkout?plan='+encodeURIComponent(id));
+  const beginTrial = async (id: SubscriptionPlanId) => {
+    if (!firebaseUser) {
+      onSignInForTrial();
+      return;
+    }
+    setBusy(id);
+    setError('');
+    try {
+      await startTrial(id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'تعذّر بدء التجربة. حاول مرة أخرى.');
+    } finally {
+      setBusy(null);
+    }
+  };
   return (
     <div className="pricing-page">
       <button className="back-link" onClick={onNavigateHome}>
@@ -53,6 +73,9 @@ export function PricingView({ user, onNavigateHome, onOpenCheckout }: Props) {
         {SUBSCRIPTION_PLANS.map((p, i) => {
           const current =
             hasActiveSubscription(user) && user.subscription.planId === p.id;
+          const trial = PLAN_TRIALS[p.id];
+          const currentTrial = Boolean(firebaseUser) && hasActiveTrial(user) && user.subscription.planId === p.id;
+          const canStartTrial = !firebaseUser || user.subscription.status === 'none';
           return (
             <article
               key={p.id}
@@ -76,19 +99,32 @@ export function PricingView({ user, onNavigateHome, onOpenCheckout }: Props) {
                 </div>
               </div>
               <button
-                disabled={Boolean(busy) || current}
+                disabled={current}
                 className={p.popular ? 'btn-light' : 'btn-dark'}
                 onClick={() => onOpenCheckout ? onOpenCheckout(p.id) : checkout(p.id)}
               >
-                {busy === p.id ? (
-                  <Loader2 size={18} className="animate-spin" />
-                ) : current ? (
+                {current ? (
                   'خطتك الحالية'
                 ) : (
                   `اختر ${p.name.split(' ')[1]}`
                 )}
                 <ArrowUpLeft size={17} />
               </button>
+              <div className="plan-trial">
+                <p>تجربة مجانية لمدة {trial.label}{!trial.available && ' · قريبًا'}</p>
+                {trial.available && (canStartTrial || currentTrial) && (
+                  <button
+                    type="button"
+                    className="plan-trial-button"
+                    disabled={isLoading || busy !== null || currentTrial}
+                    onClick={() => beginTrial(p.id)}
+                    aria-busy={busy === p.id}
+                  >
+                    {busy === p.id && <Loader2 size={16} className="animate-spin" />}
+                    {currentTrial ? 'تجربتك مفعّلة' : busy === p.id ? 'جارٍ بدء التجربة…' : 'ابدأ التجربة المجانية'}
+                  </button>
+                )}
+              </div>
               <div className="plan-divider" />
               <ul>
                 {p.features.map((f) => (
@@ -140,7 +176,7 @@ export function PricingView({ user, onNavigateHome, onOpenCheckout }: Props) {
         {[
           [
             'هل أقدر أجرب قبل الاشتراك؟',
-            'الحساب الجديد يبدأ بتجربة لمدة 14 يوماً للمحتوى المتاح. لا نطلب بيانات بطاقة لبدء التجربة.',
+            'تبدأ التجربة عند تفعيلها من صفحة الباقات بعد تسجيل الدخول. التجربة متاحة مرة واحدة لكل حساب، ولا تتطلب بطاقة دفع.',
           ],
           [
             'هل المعلم يعطي إجابات جاهزة ومكررة؟',

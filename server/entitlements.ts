@@ -1,29 +1,33 @@
 import { entitlementCollection } from './billing/runtime';
 import { adminServices, adminConfigured, requestUser } from './admin';
+import {
+  createTrialSubscription, EMPTY_SUBSCRIPTION, PLAN_TRIALS, SUBSCRIPTION_PLANS,
+  TRIAL_LIMITS, type SubscriptionPlanId,
+} from '../src/config/subscriptionConfig';
+
 const limits: Record<string, number> = { monthly: 50, term: 150, annual: 400 };
-export async function accountEntitlement(uid: string): Promise<Record<string, any>> {
+export async function accountEntitlement(uid: string, trialPlanId?: SubscriptionPlanId): Promise<Record<string, any>> {
   const db = adminServices().db;
   const ref = db.doc(`${entitlementCollection(uid)}/${uid}`);
   return db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
-    if (snap.exists) {
-      const existing = snap.data()!;
-      if (['active','trial'].includes(existing.status) && Date.parse(existing.expiresAt) <= Date.now()) {
-        const expired = {...existing, status:'expired'}; tx.set(ref, expired); return expired;
+    const existing = snap.data();
+    const now = new Date();
+    if (existing) {
+      const stillValid = Date.parse(existing.expiresAt) > now.getTime();
+      if (trialPlanId) {
+        if (existing.status === 'trial' && existing.planId === trialPlanId && stillValid) return existing;
+        throw new Error('TRIAL_ALREADY_USED');
+      }
+      if (['active', 'trial'].includes(existing.status) && !stillValid) {
+        const expired = { ...existing, status: 'expired' };
+        tx.update(ref, { status: expired.status });
+        return expired;
       }
       return existing;
     }
-    const now = new Date();
-    const data = {
-      planId: 'monthly',
-      status: 'trial',
-      startsAt: now.toISOString(),
-      expiresAt: new Date(+now + 14 * 86400000).toISOString(),
-      aiUsageCount: 0,
-      aiUsageLimit: 10,
-      trialQuestionsUsed: 0,
-      trialSummariesUsed: 0,
-    };
+    if (!trialPlanId) return EMPTY_SUBSCRIPTION;
+    const data = createTrialSubscription(trialPlanId, now);
     tx.set(ref, data);
     return data;
   });
@@ -39,6 +43,23 @@ export function installAccountRoutes(app: any) {
       res.status(e?.message === 'UNAUTHORIZED' || String(e?.code).startsWith('auth/') ? 401 : 503).json({ error: 'تعذر التحقق من الاشتراك. سجّل الدخول أو حاول لاحقًا.' });
     }
   });
+  app.post('/api/account/trial', async (req: any, res: any) => {
+    if (!adminConfigured)
+      return res.status(503).json({ error: 'خدمة الحساب غير مهيأة.' });
+    try {
+      const user = await requestUser(req);
+      const plan = SUBSCRIPTION_PLANS.find(({ id }) => id === req.body?.planId);
+      if (!plan || !PLAN_TRIALS[plan.id].available)
+        return res.status(400).json({ error: 'التجربة المجانية غير متاحة لهذه الباقة حاليًا.' });
+      return res.json({ subscription: await accountEntitlement(user.uid, plan.id) });
+    } catch (error: any) {
+      if (error?.message === 'TRIAL_ALREADY_USED')
+        return res.status(409).json({ error: 'التجربة المجانية متاحة مرة واحدة لكل حساب.' });
+      if (error?.message === 'UNAUTHORIZED' || String(error?.code).startsWith('auth/'))
+        return res.status(401).json({ error: 'سجّل الدخول لبدء التجربة.' });
+      return res.status(503).json({ error: 'تعذّر بدء التجربة. حاول مرة أخرى.' });
+    }
+  });
 }
 export async function reserveAiMessage(req: any) {
   if (!adminConfigured) throw new Error('ADMIN_NOT_CONFIGURED');
@@ -47,13 +68,13 @@ export async function reserveAiMessage(req: any) {
   const ref = adminServices().db.doc(`${entitlementCollection(user.uid)}/${user.uid}`);
   const reservedPeriod = await adminServices().db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
-    const d = snap.data()!;
+    const d = snap.data();
     if (
-      !['trial', 'active'].includes(d.status) ||
+      !d || !['trial', 'active'].includes(d.status) ||
       (!Number.isFinite(Date.parse(d.expiresAt)) || Date.parse(d.expiresAt) <= Date.now())
     )
       throw new Error('SUBSCRIPTION_EXPIRED');
-    const limit = d.status === 'trial' ? 10 : limits[d.planId] || 50;
+    const limit = d.status === 'trial' ? TRIAL_LIMITS.maxAiRequests : limits[d.planId] || 50;
     if ((d.aiUsageCount || 0) >= limit) throw new Error('AI_LIMIT');
     tx.update(ref, {
       aiUsageCount: (d.aiUsageCount || 0) + 1,

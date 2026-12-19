@@ -23,6 +23,7 @@ import {
   UserAccount,
   DEFAULT_USER_ACCOUNT,
   hasActiveSubscription,
+  hasActiveTrial,
   hasTrialRemaining,
 } from './config/subscriptionConfig';
 import { useAuth } from './context/AuthContext';
@@ -48,7 +49,11 @@ import { SubscriptionModal } from './components/SubscriptionModal';
 import { Footer } from './components/Footer';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<string>(() => window.location.pathname === '/checkout' ? 'checkout' : 'home');
+  const [activeTab, setActiveTab] = useState<string>(() => {
+    if (window.location.pathname === '/checkout') return 'checkout';
+    return new URLSearchParams(window.location.search).get('login') === 'trial' ? 'login' : 'home';
+  });
+  const isTrialLogin = activeTab === 'login' && new URLSearchParams(window.location.search).get('login') === 'trial';
   const [checkoutPlan, setCheckoutPlan] = useState(() => { const id = new URLSearchParams(window.location.search).get('plan'); return ['monthly','term','annual'].includes(id || '') ? id! : 'monthly'; });
   const [selectedSemester, setSelectedSemester] = useState<'term1' | 'term2'>(
     'term1',
@@ -66,6 +71,11 @@ export default function App() {
 
   useEffect(() => {
     if (activeTab !== 'checkout' && window.location.pathname === '/checkout') window.history.replaceState({},'', '/');
+    if (activeTab !== 'login' && new URLSearchParams(window.location.search).get('login') === 'trial') {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('login');
+      window.history.replaceState({}, '', url);
+    }
   }, [activeTab]);
 
   // Subscription Modal State
@@ -141,14 +151,14 @@ export default function App() {
         onAllowed();
         return true;
       }
-      setIsTrialExpired(true);
+      setIsTrialExpired(false);
       setModalFeatureTitle(featureName);
       setIsSubscriptionModalOpen(true);
       return false;
     }
 
     // Expired or non-subscriber
-    setIsTrialExpired(user.subscription.status === 'expired');
+    setIsTrialExpired(user.subscription.status === 'expired' || (user.subscription.status === 'trial' && !hasActiveTrial(user)));
     setModalFeatureTitle(featureName);
     setIsSubscriptionModalOpen(true);
     return false;
@@ -358,9 +368,6 @@ export default function App() {
     setActiveTab('quiz-result');
   };
 
-  const handleSubscribeSuccess = (_planId: string) => {
-    setActiveTab('pricing');
-  };
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, [activeTab]);
@@ -875,7 +882,12 @@ export default function App() {
         {activeTab === 'pricing' && (
           <PricingView
             user={user}
-            onSubscribeSuccess={handleSubscribeSuccess}
+            onSignInForTrial={() => {
+              const url = new URL(window.location.href);
+              url.searchParams.set('login', 'trial');
+              window.history.replaceState({}, '', url);
+              setActiveTab('login');
+            }}
             onOpenCheckout={(id) => { setCheckoutPlan(id); window.history.replaceState({},'', '/checkout?plan='+id); setActiveTab('checkout'); }}
             onNavigateHome={() => setActiveTab('home')}
           />
@@ -902,7 +914,7 @@ export default function App() {
           <LoginView
             user={user}
             onNavigateHome={() => setActiveTab('home')}
-            onNavigateAccount={() => setActiveTab('account')}
+            onNavigateAccount={() => setActiveTab(isTrialLogin ? 'pricing' : 'account')}
             onNavigatePricing={() => setActiveTab('pricing')}
           />
         )}

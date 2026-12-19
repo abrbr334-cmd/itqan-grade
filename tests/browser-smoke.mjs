@@ -31,6 +31,21 @@ try {
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'horizontal overflow '+width);
   }
   await page.getByRole('button',{name:'العودة للباقات',exact:true}).click();
+  const standard = page.locator('.plan-card').filter({has: page.getByRole('heading', {name: 'إتقان Standard', exact: true})});
+  const plus = page.locator('.plan-card').filter({has: page.getByRole('heading', {name: 'إتقان Plus', exact: true})});
+  const pro = page.locator('.plan-card').filter({has: page.getByRole('heading', {name: 'إتقان Pro', exact: true})});
+  assert.equal(await standard.locator('.plan-trial p').textContent(), 'تجربة مجانية لمدة يومين');
+  assert.equal(await plus.locator('.plan-trial p').textContent(), 'تجربة مجانية لمدة أسبوع');
+  assert.equal(await pro.locator('.plan-trial p').textContent(), 'تجربة مجانية لمدة أسبوع · قريبًا');
+  assert.equal(await pro.getByRole('button', {name: 'ابدأ التجربة المجانية'}).count(), 0);
+  await plus.getByRole('button', {name: 'ابدأ التجربة المجانية'}).click();
+  await page.getByRole('button', {name: 'المتابعة باستخدام Google'}).waitFor();
+  assert.equal(new URL(page.url()).searchParams.get('login'), 'trial');
+  await page.reload({waitUntil: 'networkidle'});
+  await page.getByRole('button', {name: 'المتابعة باستخدام Google'}).waitFor();
+  await page.getByRole('button', {name: 'العودة للرئيسية'}).click();
+  await page.goto(`${base}/checkout?plan=monthly`, {waitUntil: 'networkidle'});
+  await page.getByRole('button',{name:'العودة للباقات',exact:true}).click();
   await page.getByRole('button',{name:'اختر Standard',exact:true}).click();
   assert(new URL(page.url()).pathname==='/checkout');
   await page.getByRole('heading',{name:'إتمام الاشتراك',exact:true}).waitFor();

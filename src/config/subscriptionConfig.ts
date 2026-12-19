@@ -1,6 +1,6 @@
 // Subscription & Plans Configuration for Itqan Grade 1 Platform
 export type SubscriptionPlanId = 'monthly' | 'term' | 'annual';
-export type SubscriptionStatus = 'active' | 'trial' | 'expired' | 'cancelled' | 'refunded' | 'disputed' | 'past_due';
+export type SubscriptionStatus = 'none' | 'active' | 'trial' | 'expired' | 'cancelled' | 'refunded' | 'disputed' | 'past_due';
 
 export interface PlanFeature {
   title: string;
@@ -59,9 +59,31 @@ export const TRIAL_LIMITS = {
   maxAiRequests: 10
 };
 
+export const PLAN_TRIALS = {
+  monthly: { days: 2, label: 'يومين', available: true },
+  term: { days: 7, label: 'أسبوع', available: true },
+  annual: { days: 7, label: 'أسبوع', available: false },
+} satisfies Record<SubscriptionPlanId, { days: number; label: string; available: boolean }>;
+
+export const EMPTY_SUBSCRIPTION: UserSubscription = {
+  planId: 'monthly', status: 'none', startsAt: '', expiresAt: '',
+  aiUsageCount: 0, aiUsageLimit: 0, trialQuestionsUsed: 0, trialSummariesUsed: 0,
+};
+
+export function createTrialSubscription(planId: SubscriptionPlanId, start = new Date()): UserSubscription {
+  return {
+    ...EMPTY_SUBSCRIPTION,
+    planId,
+    status: 'trial',
+    startsAt: start.toISOString(),
+    expiresAt: new Date(start.getTime() + PLAN_TRIALS[planId].days * 86_400_000).toISOString(),
+    aiUsageLimit: TRIAL_LIMITS.maxAiRequests,
+  };
+}
+
 export const DEFAULT_USER_ACCOUNT: UserAccount = {
  id:'guest',name:'طالب إتقان',email:'',grade:'أول ثانوي — مسارات',
- subscription:{planId:'monthly',status:'trial',startsAt:new Date().toISOString(),expiresAt:new Date(Date.now()+14*86400000).toISOString(),aiUsageCount:0,aiUsageLimit:10,trialQuestionsUsed:0,trialSummariesUsed:0}
+ subscription: createTrialSubscription('monthly'),
 };
 
 // Central Permission Helpers
@@ -74,13 +96,13 @@ export function hasActiveSubscription(user: UserAccount): boolean {
   return false;
 }
 
-export function isTrialUser(user: UserAccount): boolean {
-  return user?.subscription?.status === 'trial';
+export function hasActiveTrial(user: UserAccount): boolean {
+  return user?.subscription?.status === 'trial' && Date.parse(user.subscription.expiresAt) > Date.now();
 }
 
 export function hasTrialRemaining(user: UserAccount, feature: 'question' | 'summary' | 'ai'): boolean {
   if (hasActiveSubscription(user)) return true;
-  if (user.subscription.status !== 'trial' || new Date(user.subscription.expiresAt).getTime() <= Date.now()) return false;
+  if (!hasActiveTrial(user)) return false;
 
   if (feature === 'question') {
     return (user.subscription.trialQuestionsUsed || 0) < TRIAL_LIMITS.maxQuestions;
@@ -96,7 +118,7 @@ export function hasTrialRemaining(user: UserAccount, feature: 'question' | 'summ
 
 export function canUseFeature(user: UserAccount, feature: 'content' | 'quiz' | 'mistakes' | 'ai'): boolean {
   if (hasActiveSubscription(user)) return true;
-  if (user.subscription.status === 'trial' && new Date(user.subscription.expiresAt).getTime() > Date.now()) {
+  if (hasActiveTrial(user)) {
     if (feature === 'content') return true;
     if (feature === 'quiz') return (user.subscription.trialQuestionsUsed || 0) < TRIAL_LIMITS.maxQuestions;
     if (feature === 'ai') return (user.subscription.aiUsageCount || 0) < TRIAL_LIMITS.maxAiRequests;
@@ -106,7 +128,7 @@ export function canUseFeature(user: UserAccount, feature: 'content' | 'quiz' | '
 
 export function canUseAI(user: UserAccount): { allowed: boolean; reason?: 'expired' | 'limit_reached' | 'no_sub' } {
   if (!hasActiveSubscription(user)) {
-    if (user.subscription.status === 'trial' && new Date(user.subscription.expiresAt).getTime() > Date.now() && (user.subscription.aiUsageCount || 0) < TRIAL_LIMITS.maxAiRequests) {
+    if (hasTrialRemaining(user, 'ai')) {
       return { allowed: true };
     }
     return { allowed: false, reason: 'no_sub' };

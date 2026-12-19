@@ -4,6 +4,7 @@ import {
   UserAccount,
   SUBSCRIPTION_PLANS,
   hasActiveSubscription,
+  hasActiveTrial,
 } from '../config/subscriptionConfig';
 import { StudentProgress, Subject } from '../types';
 import { useAuth } from '../context/AuthContext';
@@ -83,6 +84,9 @@ export function AccountView(p: Props) {
   const plan = SUBSCRIPTION_PLANS.find(
     (x) => x.id === p.user.subscription.planId,
   );
+  const paid = hasActiveSubscription(p.user);
+  const trial = Boolean(a.firebaseUser) && hasActiveTrial(p.user);
+  const subscriptionTitle = trial ? `تجربة ${plan?.name}` : paid ? plan?.name : 'تجربتك مع إتقان';
   return (
     <div className="account-page account-layout" dir="rtl">
       <aside className="account-sidebar" aria-label="قائمة حسابي">
@@ -128,7 +132,7 @@ export function AccountView(p: Props) {
           <button className="btn-dark" disabled={saving || !displayName.trim()} type="submit">{saving ? 'جارٍ الحفظ…' : 'حفظ التغييرات'}</button>
           {settingsMessage && <p role="status">{settingsMessage}</p>}
         </form> : <div className="account-detail-card"><p>سجّل دخولك لإدارة بيانات حسابك.</p><button className="btn-dark" onClick={() => p.onNavigateTab('login')}>تسجيل الدخول</button></div>}
-        <div className="account-detail-card"><h2>الاشتراك</h2><p>{hasActiveSubscription(p.user) ? plan?.name : 'تجربتك مع إتقان'}</p><button className="btn-dark" onClick={p.onNavigatePricing}>عرض الخطط وإدارة الاشتراك<ArrowUpLeft size={16} /></button></div>
+        <div className="account-detail-card"><h2>الاشتراك</h2><p>{subscriptionTitle}</p><button className="btn-dark" onClick={p.onNavigatePricing}>عرض الخطط وإدارة الاشتراك<ArrowUpLeft size={16} /></button></div>
       </section>}
 
       {section === 'overview' && <>
@@ -182,12 +186,14 @@ export function AccountView(p: Props) {
         <section>
           <span className="eyebrow">الاشتراك</span>
           <h2>
-            {hasActiveSubscription(p.user) ? plan?.name : 'تجربتك مع إتقان'}
+            {subscriptionTitle}
           </h2>
           <p>
-            {hasActiveSubscription(p.user)
-              ? `متاح حتى ${new Date(p.user.subscription.expiresAt).toLocaleDateString('ar-SA')}`
-              : 'جرّب المحتوى ثم اختر المساحة التي تناسبك.'}
+            {trial
+              ? `تنتهي تجربتك في ${new Date(p.user.subscription.expiresAt).toLocaleString('ar-SA', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Riyadh' })} بتوقيت الرياض.`
+              : paid
+                ? `متاح حتى ${new Date(p.user.subscription.expiresAt).toLocaleDateString('ar-SA')}`
+                : 'جرّب المحتوى ثم اختر المساحة التي تناسبك.'}
           </p>
           <button className="btn-dark" onClick={p.onNavigatePricing}>
             إدارة خطتك

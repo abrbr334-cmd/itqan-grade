@@ -27,6 +27,8 @@ import { doc, getDoc, setDoc } from 'firebase/firestore';
 import {
   UserAccount,
   DEFAULT_USER_ACCOUNT,
+  EMPTY_SUBSCRIPTION,
+  createTrialSubscription,
   SubscriptionPlanId,
   SubscriptionStatus,
 } from '../config/subscriptionConfig';
@@ -82,21 +84,19 @@ interface Context {
   syncProgressToFirestore: (p: StudentProgress) => Promise<void>;
   clearAuthError: () => void;
   refreshSubscription: () => Promise<void>;
+  startTrial: (planId: SubscriptionPlanId) => Promise<void>;
 }
 const AuthContext = createContext<Context | undefined>(undefined);
 const freshGuest = (): UserAccount => {
-  let start = new Date().toISOString();
+  let start = new Date();
   try {
-    start = localStorage.getItem('itqan_trial_started_v2') || start;
-    localStorage.setItem('itqan_trial_started_v2', start);
+    const saved = Date.parse(localStorage.getItem('itqan_trial_started_v2') || '');
+    if (Number.isFinite(saved)) start = new Date(saved);
+    else localStorage.setItem('itqan_trial_started_v2', start.toISOString());
   } catch {}
   return {
     ...DEFAULT_USER_ACCOUNT,
-    subscription: {
-      ...DEFAULT_USER_ACCOUNT.subscription,
-      startsAt: start,
-      expiresAt: new Date(Date.parse(start) + 14 * 86400000).toISOString(),
-    },
+    subscription: createTrialSubscription('monthly', start),
   };
 };
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
@@ -108,14 +108,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const [authError, setAuthError] = useState<string | null>(null);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
   const uidRef = useRef<string | null>(null);
+  const subscriptionRevision = useRef(0);
   const refreshSubscription = useCallback(async () => {
     const user = auth.currentUser;
     if (!user) return;
+    const revision = subscriptionRevision.current;
     const token = await user.getIdToken();
     const response = await fetch('/api/account/subscription', { headers: { Authorization: `Bearer ${token}` } });
     if (!response.ok) throw new Error('SUBSCRIPTION_UNAVAILABLE');
     const data = await response.json();
-    if (uidRef.current === user.uid) setUserAccount(prev => ({ ...prev, subscription: data.subscription }));
+    if (uidRef.current === user.uid && subscriptionRevision.current === revision) {
+      setUserAccount(prev => prev.id === user.uid ? { ...prev, subscription: data.subscription } : prev);
+    }
+  }, []);
+  const startTrial = useCallback(async (planId: SubscriptionPlanId) => {
+    const user = auth.currentUser;
+    if (!user) throw new Error('سجّل الدخول لبدء التجربة.');
+    const token = await user.getIdToken();
+    const response = await fetch('/api/account/trial', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ planId }),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'تعذّر بدء التجربة. حاول مرة أخرى.');
+    if (uidRef.current !== user.uid) throw new Error('تغيّر الحساب. تحقّق من حسابك الحالي.');
+    subscriptionRevision.current++;
+    setUserAccount(prev => prev.id === user.uid ? { ...prev, subscription: data.subscription } : prev);
   }, []);
   useEffect(() => {
     const refresh = () => { void refreshSubscription().catch(() => {}); };
@@ -128,6 +147,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       setAuthError(authErrorMessage(e.code)),
     );
     return onAuthStateChanged(auth, (user) => {
+      subscriptionRevision.current++;
       uidRef.current = user?.uid || null;
       setFirebaseUser(user);
       setIsLoading(false);
@@ -137,12 +157,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         return;
       }
       const base = {
-        ...freshGuest(),
+        ...DEFAULT_USER_ACCOUNT,
         id: user.uid,
         name: user.displayName || 'طالب إتقان',
         email: user.email || '',
+        subscription: EMPTY_SUBSCRIPTION,
       };
-      setUserAccount({...base, subscription:{...base.subscription,status:'expired'}});
+      setUserAccount(base);
       void refreshSubscription().catch(() => setSyncMessage('تعذر التحقق من الاشتراك. حاول تحديث الحالة لاحقًا.'));
       const ref = doc(db, 'users', user.uid);
       getDoc(ref)
@@ -278,6 +299,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         updateUserSubscription,
         syncProgressToFirestore,
         refreshSubscription,
+        startTrial,
         clearAuthError: () => setAuthError(null),
       }}
     >
