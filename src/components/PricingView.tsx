@@ -15,14 +15,16 @@ import {
   ChevronDown,
   Sparkles,
   Loader2,
+  LockKeyhole,
 } from 'lucide-react';
 interface Props {
   user: UserAccount;
   onNavigateHome: () => void;
   onSignInForTrial: () => void;
+  onOpenSubjects: () => void;
   onOpenCheckout?: (id: string) => void;
 }
-export function PricingView({ user, onNavigateHome, onSignInForTrial, onOpenCheckout }: Props) {
+export function PricingView({ user, onNavigateHome, onSignInForTrial, onOpenSubjects, onOpenCheckout }: Props) {
   const { firebaseUser, isLoading, startTrial } = useAuth();
   const [busy, setBusy] = useState<SubscriptionPlanId | null>(null);
   const [error, setError] = useState('');
@@ -56,9 +58,7 @@ export function PricingView({ user, onNavigateHome, onSignInForTrial, onOpenChec
           <span>فرصتك لبكرة.</span>
         </h1>
         <p>
-          اختر المساحة التي تناسب مذاكرتك.
-          <br />
-          أدوات واضحة، ومزايا تعرفها قبل الاشتراك.
+          فعّل اشتراكًا أو تجربة مجانية للوصول إلى المواد والأسئلة.
         </p>
         <span className="billing-pill">
           اشتراك شهري <span>بالريال السعودي</span>
@@ -74,8 +74,21 @@ export function PricingView({ user, onNavigateHome, onSignInForTrial, onOpenChec
           const current =
             hasActiveSubscription(user) && user.subscription.planId === p.id;
           const trial = PLAN_TRIALS[p.id];
+          const locked = p.purchaseAvailable === false;
           const currentTrial = Boolean(firebaseUser) && hasActiveTrial(user) && user.subscription.planId === p.id;
           const canStartTrial = !firebaseUser || user.subscription.status === 'none';
+          const trialButton = trial.available && (canStartTrial || currentTrial) && (
+            <button
+              type="button"
+              className={p.popular ? 'btn-light' : 'plan-trial-button'}
+              disabled={isLoading || busy !== null}
+              onClick={currentTrial ? onOpenSubjects : () => beginTrial(p.id)}
+              aria-busy={busy === p.id}
+            >
+              {busy === p.id && <Loader2 size={16} className="animate-spin" />}
+              {currentTrial ? 'انتقل إلى المواد' : busy === p.id ? 'جارٍ بدء التجربة…' : p.id === 'term' ? 'اشترك مجانًا لمدة أسبوع' : 'ابدأ التجربة المجانية'}
+            </button>
+          );
           return (
             <article
               key={p.id}
@@ -98,30 +111,22 @@ export function PricingView({ user, onNavigateHome, onSignInForTrial, onOpenChec
                   ر.س<small>في الشهر</small>
                 </div>
               </div>
-              <button
-                disabled={current}
-                className={p.popular ? 'btn-light' : 'btn-dark'}
-                onClick={() => onOpenCheckout ? onOpenCheckout(p.id) : checkout(p.id)}
-              >
-                {current ? (
-                  'خطتك الحالية'
-                ) : (
-                  `اختر ${p.name.split(' ')[1]}`
-                )}
-                <ArrowUpLeft size={17} />
-              </button>
               <div className="plan-trial">
                 <p>تجربة مجانية لمدة {trial.label}{!trial.available && ' · قريبًا'}</p>
-                {trial.available && (canStartTrial || currentTrial) && (
+                {trialButton}
+                {locked ? (
+                  <button className="plan-trial-button" type="button" disabled>
+                    <LockKeyhole size={16} /> Pro مقفلة · قريبًا
+                  </button>
+                ) : (
                   <button
                     type="button"
-                    className="plan-trial-button"
-                    disabled={isLoading || busy !== null || currentTrial}
-                    onClick={() => beginTrial(p.id)}
-                    aria-busy={busy === p.id}
+                    disabled={current || busy !== null}
+                    className={p.popular && trialButton ? 'plan-trial-button' : p.popular ? 'btn-light' : 'btn-dark'}
+                    onClick={() => onOpenCheckout ? onOpenCheckout(p.id) : checkout(p.id)}
                   >
-                    {busy === p.id && <Loader2 size={16} className="animate-spin" />}
-                    {currentTrial ? 'تجربتك مفعّلة' : busy === p.id ? 'جارٍ بدء التجربة…' : 'ابدأ التجربة المجانية'}
+                    {current ? 'خطتك الحالية' : p.popular ? 'اشتراك Plus شهري' : `اختر ${p.name.split(' ')[1]}`}
+                    <ArrowUpLeft size={17} />
                   </button>
                 )}
               </div>
@@ -134,9 +139,7 @@ export function PricingView({ user, onNavigateHome, onSignInForTrial, onOpenChec
                   </li>
                 ))}
               </ul>
-              <small className="plan-foot">
-                راجع تفاصيل الدفع الآمن قبل إتمام الاشتراك.
-              </small>
+              {!locked && <small className="plan-foot">راجع تفاصيل الدفع الآمن قبل إتمام الاشتراك.</small>}
             </article>
           );
         })}
@@ -155,10 +158,9 @@ export function PricingView({ user, onNavigateHome, onSignInForTrial, onOpenChec
             </thead>
             <tbody>
               {[
-                ['الدروس والأسئلة المتاحة', 'متاح', 'متاح', 'متاح'],
-                ['رسائل المعلم شهرياً', '50', '150', '400'],
-                ['نتائج الاختبارات وسجل الأخطاء', 'متاح', 'متاح', 'متاح'],
-                ['عرض وحفظ الملخصات PDF', 'متاح', 'متاح', 'متاح'],
+                ['الدروس والأسئلة المتاحة', 'متاح', 'متاح', 'قريبًا'],
+                ['نتائج الاختبارات وسجل الأخطاء', 'متاح', 'متاح', 'قريبًا'],
+                ['عرض وحفظ الملخصات PDF', 'متاح', 'متاح', 'قريبًا'],
               ].map((row) => (
                 <tr key={row[0]}>
                   {row.map((v, i) =>
@@ -179,8 +181,8 @@ export function PricingView({ user, onNavigateHome, onSignInForTrial, onOpenChec
             'تبدأ التجربة عند تفعيلها من صفحة الباقات بعد تسجيل الدخول. التجربة متاحة مرة واحدة لكل حساب، ولا تتطلب بطاقة دفع.',
           ],
           [
-            'هل المعلم يعطي إجابات جاهزة ومكررة؟',
-            'المعلم يستخدم السؤال وسياق الدرس والمحادثة لإعداد إجابة. إذا كانت خدمة الذكاء الاصطناعي غير متاحة، يظهر تنبيه واضح.',
+            'هل المعلم الذكي متاح؟',
+            'المعلم الذكي مقفل حاليًا.',
           ],
           [
             'متى يتفعّل الاشتراك؟',

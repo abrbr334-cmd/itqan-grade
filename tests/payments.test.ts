@@ -12,11 +12,16 @@ import {env,fixture,subscription,lifecycleContract} from './fixtures';
 test('purchase, duplicate, renewal, scheduled cancellation, partial/full refund and late sale',async()=>{await lifecycleContract(new MemoryStore());});
 for(const [id,limit,price] of [['monthly',50,19],['term',150,29],['annual',400,39]] as const) {
  test(`${id}: fixed monthly plan, SAR ${price}, correct Firebase permissions`,async()=>{
-  const f=fixture();const {saleId}=await f.start(id);await f.service.reconcile({event:'sale',saleId});
+  const f=fixture();const {saleId}=await f.start(id,'1',id==='annual');await f.service.reconcile({event:'sale',saleId});
   const e=await subscription(f);assert.equal(e.planId,id);assert.equal(e.aiUsageLimit,limit);assert.equal(e.mode,'test');assert.equal(e.expiresAt,'2026-02-15T12:00:00.000Z');
   assert.equal(await f.store.get('entitlements/student'),undefined);assert.equal((await f.store.list(f.service.c.orders))[0].listedPriceSar,price);
  });
 }
+test('a closed Pro plan cannot create a new checkout', async () => {
+ const f = fixture();
+ await assert.rejects(() => f.service.createIntent(f.user, 'annual'), /PLAN_UNAVAILABLE/);
+ assert.equal((await f.store.list(f.service.c.intents)).length, 0);
+});
 test('live checkout requires merchant eligibility, tests and explicit approval',()=>{
  for(const missing of ['GUMROAD_LIVE_APPROVED','GUMROAD_TESTS_PASSED','GUMROAD_APPROVED_BY','GUMROAD_APPROVED_AT','GUMROAD_MERCHANT_ELIGIBLE']) {
   const live:any={...env('live'),GUMROAD_LIVE_APPROVED:'true',GUMROAD_TESTS_PASSED:'true',GUMROAD_APPROVED_BY:'eligible owner',GUMROAD_APPROVED_AT:'2026-12-12T12:00:00Z',GUMROAD_MERCHANT_ELIGIBLE:'true'};delete live[missing];assert.throws(()=>billingConfig(live),/LIVE_APPROVAL_REQUIRED/);
@@ -185,7 +190,7 @@ test('winning a dispute preserves already consumed AI allowance',async()=>{
  assert.equal((await subscription(f)).aiUsageCount,17);
 });
 test('multiple paid memberships aggregate permissions without a lower plan event downgrading the user',async()=>{
- const f=fixture();const low=await f.start('monthly');const high=await f.start('annual','3');
+ const f=fixture();const low=await f.start('monthly');const high=await f.start('annual','3',true);
  await f.service.reconcile({event:'sale',saleId:low.saleId});await f.service.reconcile({event:'sale',saleId:high.saleId});
  assert.equal((await subscription(f)).planId,'annual');
  f.sales[low.saleId].refunded=true;await f.service.reconcile({event:'refund',saleId:low.saleId});

@@ -3,11 +3,10 @@ import { StudyText } from './StudyText';
 import { AnswerInput } from './AnswerInput';
 import { isCorrectAnswer } from '../utils/answers';
 import React, { useState } from 'react';
-import { Subject, Unit, Lesson, Question, StudentProgress } from '../types';
+import { Subject, Unit, Lesson, Question, StudentProgress, CurriculumVideo } from '../types';
 import { Breadcrumbs } from './Breadcrumbs';
 import { StickySidebar } from './StickySidebar';
 import { QuestionCard } from './QuestionCard';
-import saudiVideosList from '../data/saudiCurriculumVideos.json';
 import {
   FileText,
   HelpCircle,
@@ -30,6 +29,7 @@ interface LessonHubViewProps {
   subject: Subject;
   unit: Unit;
   lesson: Lesson;
+  videoCatalog?: CurriculumVideo[];
   progress: StudentProgress;
   onBackToSubject: () => void;
   onBackToMaterials: () => void;
@@ -39,6 +39,7 @@ interface LessonHubViewProps {
   onToggleBookmarkLesson: (lessonId: string) => void;
   onToggleBookmarkQuestion: (questionId: string) => void;
   onOpenAiTutor?: (subjectTitle?: string, lessonTitle?: string) => void;
+  getStudyToken?: () => Promise<string>;
   onSaveLessonResult?: (score: number, total: number, answers: Record<string, any>, seconds: number) => void;
   onStartQuiz?: (title: string, questions: Question[], type: any) => void;
 }
@@ -47,6 +48,7 @@ export const LessonHubView: React.FC<LessonHubViewProps> = ({
   subject,
   unit,
   lesson,
+  videoCatalog = [],
   progress,
   onBackToSubject,
   onBackToMaterials,
@@ -56,6 +58,7 @@ export const LessonHubView: React.FC<LessonHubViewProps> = ({
   onToggleBookmarkLesson,
   onToggleBookmarkQuestion,
   onOpenAiTutor,
+  getStudyToken,
   onSaveLessonResult,
   onStartQuiz
 }) => {
@@ -73,7 +76,7 @@ export const LessonHubView: React.FC<LessonHubViewProps> = ({
   const [quizCount, setQuizCount] = useState(lesson.questions.filter(q => q.type !== 'short-answer').length);
   const quizQuestions = lesson.questions.filter(q => q.type !== 'short-answer').slice(0, quizCount);
   // Look up matched video from curriculum videos dataset strictly by lesson title or lesson URL
-  const isVideoUnavailable = lesson.videoStatus === 'unavailable' || (!lesson.videoUrl && !saudiVideosList.some((v: any) => v.lesson === lesson.title));
+  const isVideoUnavailable = lesson.videoStatus === 'unavailable' || (!lesson.videoUrl && !videoCatalog.some(video => video.lesson === lesson.title));
 
   const matchedVideo = (() => {
     if (lesson.videoUrl) {
@@ -86,8 +89,8 @@ export const LessonHubView: React.FC<LessonHubViewProps> = ({
       };
     }
 
-    const exactMatch = saudiVideosList.find(
-      (v: any) =>
+    const exactMatch = videoCatalog.find(
+      v =>
         v.lesson === lesson.title ||
         (v.subject.includes(subject.title) && (v.lesson.includes(lesson.title) || lesson.title.includes(v.lesson)))
     );
@@ -205,13 +208,13 @@ export const LessonHubView: React.FC<LessonHubViewProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
-              <button
-                onClick={() => onOpenAiTutor && onOpenAiTutor(subject.title, lesson.title)}
+              {onOpenAiTutor && <button
+                onClick={() => onOpenAiTutor(subject.title, lesson.title)}
                 className="px-3.5 py-2 text-xs font-bold transition-colors border bg-gradient-to-r from-amber-500 to-amber-600 text-black border-amber-400 hover:brightness-110 flex items-center gap-1.5 shadow-sm"
               >
                 <Sparkles className="w-3.5 h-3.5 text-black" />
                 <span>اسأل عن هذا الدرس</span>
-              </button>
+              </button>}
 
               <button
                 onClick={() => onToggleBookmarkLesson(lesson.id)}
@@ -445,9 +448,11 @@ export const LessonHubView: React.FC<LessonHubViewProps> = ({
                         setIsAiSummarizing(true);
                         setSummaryError('');
                         try {
+                          const token = await getStudyToken?.();
+                          if (!token) throw new Error('SUBSCRIPTION_REQUIRED');
                           const res = await fetch('/api/gemini/summarize', {
                             method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
+                            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
                             body: JSON.stringify({
                               text: `${lesson.title}\n${lesson.concept}\n${lesson.summaryContent}\n${(lesson.keyTakeaways || []).join('\n')}`,
                               targetLength: summaryLevel,

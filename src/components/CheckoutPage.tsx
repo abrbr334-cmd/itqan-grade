@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, ShieldCheck, CreditCard, RefreshCw } from 'lucide-react';
+import { ArrowRight, ShieldCheck, CreditCard, RefreshCw, LockKeyhole } from 'lucide-react';
 import { SUBSCRIPTION_PLANS } from '../config/subscriptionConfig';
 import { useAuth } from '../context/AuthContext';
 export function CheckoutPage({planId,onBack}:{planId:string;onBack:()=>void}) {
@@ -11,11 +11,12 @@ export function CheckoutPage({planId,onBack}:{planId:string;onBack:()=>void}) {
   const [tester,setTester] = useState(false);
   const [testLink,setTestLink] = useState<{uid:string;planId:string;url:string}|null>(null);
   useEffect(() => {
+    if (plan?.purchaseAvailable === false) return;
     const controller = new AbortController();
     fetch('/api/billing/config',{signal:controller.signal}).then(r => { if(!r.ok) throw new Error(); return r.json(); })
       .then(setConfig).catch(() => { if(!controller.signal.aborted) setMessage('تعذر تحميل حالة الدفع. أعد فتح الصفحة.'); });
     return () => controller.abort();
-  },[]);
+  },[plan]);
   useEffect(() => {
     const controller = new AbortController();
     setTester(false); setTestLink(null);
@@ -56,6 +57,12 @@ export function CheckoutPage({planId,onBack}:{planId:string;onBack:()=>void}) {
     finally { setBusy(false); }
   };
   if(!plan) return <button onClick={onBack}>العودة للباقات</button>;
+  if (plan.purchaseAvailable === false) return (
+    <div dir="rtl" className="pricing-page">
+      <button className="back-link" onClick={onBack}><ArrowRight size={18} /> العودة للباقات</button>
+      <div className="pricing-intro"><LockKeyhole size={24} /><h1>{plan.name}</h1><p>الباقة مقفلة حاليًا. ترقّب تجربتها المجانية لمدة أسبوع قريبًا.</p></div>
+    </div>
+  );
   const paid = auth.userAccount.subscription.status === 'active';
   return <main dir="rtl" className="pricing-page">
     <button className="back-link" onClick={onBack}><ArrowRight size={18}/> العودة للباقات</button>

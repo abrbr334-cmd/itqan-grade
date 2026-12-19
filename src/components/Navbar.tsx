@@ -3,7 +3,7 @@ import { Subject, SearchResultItem } from '../types';
 import { UserAccount } from '../config/subscriptionConfig';
 import { useAuth } from '../context/AuthContext';
 import { Brand } from './Brand';
-import { Search, Flame, ArrowUpLeft, Sparkles, User, X } from 'lucide-react';
+import { Search, Flame, ArrowUpLeft, LockKeyhole, User, X } from 'lucide-react';
 interface NavbarProps {
   activeTab: string;
   setActiveTab: (s: string) => void;
@@ -11,7 +11,7 @@ interface NavbarProps {
   streakDays: number;
   user: UserAccount;
   onSelectSearchResult: (s: SearchResultItem) => void;
-  onOpenAiTutor?: () => void;
+  canStudy: boolean;
   onOpenPricing: () => void;
   onOpenAccount: () => void;
   onOpenLogin: () => void;
@@ -19,7 +19,7 @@ interface NavbarProps {
 export function Navbar(p: NavbarProps) {
   const { firebaseUser } = useAuth();
   const [search, setSearch] = useState('');
-  const results = search.trim()
+  const results = p.canStudy && search.trim()
     ? p.subjects
         .flatMap((s) =>
           s.units.flatMap((u) =>
@@ -62,16 +62,17 @@ export function Navbar(p: NavbarProps) {
           <Search size={17} />
           <input
             aria-label="البحث عن درس"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            value={p.canStudy ? search : ''}
+            onClick={() => { if (!p.canStudy) p.onOpenPricing(); }}
+            onChange={(e) => p.canStudy ? setSearch(e.target.value) : p.onOpenPricing()}
             placeholder="فكرة، درس، أو مادة..."
           />
-          {search && (
+          {p.canStudy && search && (
             <button aria-label="مسح البحث" onClick={() => setSearch('')}>
               <X size={15} />
             </button>
           )}
-          {search && (
+          {p.canStudy && search && (
             <div className="search-results">
               {results.length ? (
                 results.map((r) => (
@@ -100,9 +101,9 @@ export function Navbar(p: NavbarProps) {
             <Flame size={17} />
             {p.streakDays}
           </span>
-          <button className="tutor-nav" onClick={p.onOpenAiTutor}>
-            <Sparkles size={16} />
-            <span>المعلم الذكي</span>
+          <button className="tutor-nav" type="button" aria-label="المعلم الذكي مقفل" disabled>
+            <LockKeyhole size={16} />
+            <span>المعلم الذكي مقفل</span>
           </button>
           <button
             className="nav-login"

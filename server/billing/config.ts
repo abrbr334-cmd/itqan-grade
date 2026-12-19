@@ -13,6 +13,7 @@ export function billingConfig(env: NodeJS.ProcessEnv = process.env) {
   const keys = { monthly: 'STANDARD', term: 'PLUS', annual: 'PRO' };
   const plans = SUBSCRIPTION_PLANS.map(p => ({
     id: p.id, name: p.name, sar: p.price, aiLimit: p.aiLimit,
+    purchaseAvailable: p.purchaseAvailable !== false,
     productId: env[`GUMROAD_${keys[p.id]}_PRODUCT_ID`] || '',
     url: env[`GUMROAD_${keys[p.id]}_URL`] || '',
   }));

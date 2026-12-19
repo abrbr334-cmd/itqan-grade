@@ -14,8 +14,11 @@ export function fixture(store: any = new MemoryStore()) {
  const gateway={getSale:async(id:string)=>structuredClone(sales[id]),getSubscriber:async(id:string)=>structuredClone(subscriptions[id]),getProduct:async(id:string)=>structuredClone(products[id])};
  const config=billingConfig(env());const service=new BillingService(store,gateway,config,()=>now);
  const user={uid:'student',email:'student@example.test',email_verified:true};
- const start=async(planId='monthly',suffix='1')=>{
-  const intent=await service.createIntent(user,planId);const p=config.plans.find(p=>p.id===planId)!;
+ const start=async(planId='monthly',suffix='1',historical=false)=>{
+  const checkoutService = historical ? new BillingService(store, gateway, {
+    ...config, plans: config.plans.map(plan => ({...plan, purchaseAvailable: true})),
+  }, () => now) : service;
+  const intent=await checkoutService.createIntent(user,planId);const p=config.plans.find(p=>p.id===planId)!;
   const subId='sub'+suffix;const saleId='sale'+suffix;
   subscriptions[subId]={id:subId,email:user.email,product_id:p.productId,recurrence:'monthly',purchase_ids:[saleId],status:'alive',created_at:new Date(now).toISOString()};
   sales[saleId]={id:saleId,email:user.email,seller_id:'seller',purchaser_id:'seller',product_id:p.productId,subscription_id:subId,

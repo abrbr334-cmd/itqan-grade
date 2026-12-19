@@ -28,7 +28,6 @@ import {
   UserAccount,
   DEFAULT_USER_ACCOUNT,
   EMPTY_SUBSCRIPTION,
-  createTrialSubscription,
   SubscriptionPlanId,
   SubscriptionStatus,
 } from '../config/subscriptionConfig';
@@ -87,23 +86,11 @@ interface Context {
   startTrial: (planId: SubscriptionPlanId) => Promise<void>;
 }
 const AuthContext = createContext<Context | undefined>(undefined);
-const freshGuest = (): UserAccount => {
-  let start = new Date();
-  try {
-    const saved = Date.parse(localStorage.getItem('itqan_trial_started_v2') || '');
-    if (Number.isFinite(saved)) start = new Date(saved);
-    else localStorage.setItem('itqan_trial_started_v2', start.toISOString());
-  } catch {}
-  return {
-    ...DEFAULT_USER_ACCOUNT,
-    subscription: createTrialSubscription('monthly', start),
-  };
-};
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
   const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
-  const [userAccount, setUserAccount] = useState<UserAccount>(freshGuest);
+  const [userAccount, setUserAccount] = useState<UserAccount>(DEFAULT_USER_ACCOUNT);
   const [isLoading, setIsLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
@@ -153,7 +140,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       setIsLoading(false);
       if (user) setAuthError(null);
       if (!user) {
-        setUserAccount(freshGuest());
+        setUserAccount(DEFAULT_USER_ACCOUNT);
         return;
       }
       const base = {
@@ -241,7 +228,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const signOutUser = async () => {
     try {
       await signOut(auth);
-      setUserAccount(freshGuest());
+      setUserAccount(DEFAULT_USER_ACCOUNT);
     } catch {
       setAuthError('تعذر تسجيل الخروج. حاول مجدداً.');
     }

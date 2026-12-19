@@ -19,6 +19,7 @@ export class BillingService {
     if (!this.config.configured) throw new BillingError('BILLING_NOT_CONFIGURED');
     const plan = this.config.plans.find(p => p.id === planId);
     if (!plan) throw new BillingError('UNKNOWN_PLAN');
+    if (!plan.purchaseAvailable) throw new BillingError('PLAN_UNAVAILABLE');
     await this.validateProduct(plan.productId);
     const id = randomBytes(32).toString('hex');
     const intent = { id, uid: user.uid, email: user.email.toLowerCase().trim(), planId, mode: this.mode,

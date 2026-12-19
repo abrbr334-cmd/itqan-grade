@@ -6,26 +6,15 @@ import { Flame, X } from 'lucide-react';
 import { isCorrectAnswer } from './utils/answers';
 import React, { useState, useEffect } from 'react';
 import {
-  GRADE_1_SUBJECTS,
-  TERM_2_SUBJECTS,
-  ALL_GRADE_1_SUBJECTS,
-} from './data/grade1Data';
-import {
   Subject,
+  CurriculumVideo,
   Unit,
   Lesson,
   Question,
-  StudentProgress,
   SearchResultItem,
   QuizAttempt,
 } from './types';
-import {
-  UserAccount,
-  DEFAULT_USER_ACCOUNT,
-  hasActiveSubscription,
-  hasActiveTrial,
-  hasTrialRemaining,
-} from './config/subscriptionConfig';
+import { hasStudyAccess } from './config/subscriptionConfig';
 import { useAuth } from './context/AuthContext';
 import { Navbar } from './components/Navbar';
 import { HeroBanner } from './components/HeroBanner';
@@ -41,19 +30,19 @@ import { QuestionBankView } from './components/QuestionBankView';
 import { SummariesView } from './components/SummariesView';
 import { MistakesView } from './components/MistakesView';
 import { ProgressView } from './components/ProgressView';
-import { AiTutorModal } from './components/AiTutorModal';
 import { PricingView } from './components/PricingView';
 import { AccountView } from './components/AccountView';
 import { LoginView } from './components/LoginView';
-import { SubscriptionModal } from './components/SubscriptionModal';
 import { Footer } from './components/Footer';
 
+const PUBLIC_TABS = new Set(['home', 'pricing', 'checkout', 'login', 'account']);
+type Curriculum = { term1: Subject[]; term2: Subject[]; videos: CurriculumVideo[] };
+
 export default function App() {
-  const [activeTab, setActiveTab] = useState<string>(() => {
+  const [requestedTab, setRequestedTab] = useState<string>(() => {
     if (window.location.pathname === '/checkout') return 'checkout';
     return new URLSearchParams(window.location.search).get('login') === 'trial' ? 'login' : 'home';
   });
-  const isTrialLogin = activeTab === 'login' && new URLSearchParams(window.location.search).get('login') === 'trial';
   const [checkoutPlan, setCheckoutPlan] = useState(() => { const id = new URLSearchParams(window.location.search).get('plan'); return ['monthly','term','annual'].includes(id || '') ? id! : 'monthly'; });
   const [selectedSemester, setSelectedSemester] = useState<'term1' | 'term2'>(
     'term1',
@@ -63,11 +52,56 @@ export default function App() {
     updateUserAccount: setUser,
     firebaseUser,
   } = useAuth();
+  const canStudy = firebaseUser?.uid === user.id && hasStudyAccess(user.subscription.status, user.subscription.expiresAt);
+  const [studyData, setStudyData] = useState<{ uid: string; curriculum: Curriculum } | null>(null);
+  const [studyError, setStudyError] = useState(false);
+  const [studyAttempt, setStudyAttempt] = useState(0);
+  const curriculum = canStudy && studyData?.uid === user.id ? studyData.curriculum : null;
+  const term1 = curriculum?.term1 ?? [];
+  const term2 = curriculum?.term2 ?? [];
+  const subjects = [...term1, ...term2];
+  const activeTab = PUBLIC_TABS.has(requestedTab)
+    ? requestedTab
+    : !canStudy ? 'pricing' : curriculum ? requestedTab : 'study-loading';
+  const isTrialLogin = activeTab === 'login' && new URLSearchParams(window.location.search).get('login') === 'trial';
+  const setActiveTab = (tab: string) => {
+    const hasAccess = firebaseUser?.uid === user.id && hasStudyAccess(user.subscription.status, user.subscription.expiresAt);
+    setRequestedTab(hasAccess || PUBLIC_TABS.has(tab) ? tab : 'pricing');
+  };
   const uid = firebaseUser?.uid || 'guest';
   const [progressBase, setProgress] = useLearningProgress(uid);
   const { streak, recordAttempt, notice, dismiss, verified } =
     useStudyStreak(uid);
   const progress = { ...progressBase, streakDays: streak.count, streak };
+
+  useEffect(() => {
+    if (!canStudy || !firebaseUser) {
+      setStudyData(null);
+      return;
+    }
+    const controller = new AbortController();
+    setStudyError(false);
+    firebaseUser.getIdToken().then(token => fetch('/api/study/curriculum', {
+      signal: controller.signal,
+      headers: { Authorization: `Bearer ${token}` },
+    })).then(async response => {
+      if (!response.ok) throw new Error('CURRICULUM_UNAVAILABLE');
+      const data: Curriculum = await response.json();
+      if (!controller.signal.aborted) setStudyData({ uid: firebaseUser.uid, curriculum: data });
+    }).catch(() => {
+      if (!controller.signal.aborted) setStudyError(true);
+    });
+    return () => controller.abort();
+  }, [canStudy, firebaseUser, studyAttempt]);
+
+  useEffect(() => {
+    if (!canStudy && !PUBLIC_TABS.has(requestedTab)) setRequestedTab('pricing');
+    if (!canStudy || PUBLIC_TABS.has(requestedTab)) return;
+    const delay = Date.parse(user.subscription.expiresAt) - Date.now();
+    if (delay > 2_147_483_647) return;
+    const timeout = window.setTimeout(() => setRequestedTab('pricing'), Math.max(0, delay));
+    return () => window.clearTimeout(timeout);
+  }, [canStudy, requestedTab, user.subscription.expiresAt]);
 
   useEffect(() => {
     if (activeTab !== 'checkout' && window.location.pathname === '/checkout') window.history.replaceState({},'', '/');
@@ -77,11 +111,6 @@ export default function App() {
       window.history.replaceState({}, '', url);
     }
   }, [activeTab]);
-
-  // Subscription Modal State
-  const [isSubscriptionModalOpen, setIsSubscriptionModalOpen] = useState(false);
-  const [modalFeatureTitle, setModalFeatureTitle] = useState<string>('');
-  const [isTrialExpired, setIsTrialExpired] = useState(false);
 
   // Navigation State
   const [selectedSubjectId, setSelectedSubjectId] = useState<string | null>(
@@ -101,15 +130,8 @@ export default function App() {
   const [quizAttemptResult, setQuizAttemptResult] =
     useState<QuizAttempt | null>(null);
 
-  // AI Tutor Modal
-  const [isAiTutorOpen, setIsAiTutorOpen] = useState(false);
-  const [aiTutorContext, setAiTutorContext] = useState<{
-    subject?: string;
-    lesson?: string;
-  }>({});
-
   // Selected Data Lookup
-  const selectedSubject = ALL_GRADE_1_SUBJECTS.find(
+  const selectedSubject = subjects.find(
     (s) => s.id === selectedSubjectId,
   );
   let selectedUnit: Unit | undefined;
@@ -124,44 +146,9 @@ export default function App() {
     }
   }
 
-  // Access Guard Helper
-  const requireSubscription = (
-    featureName: string,
-    onAllowed: () => void,
-    isTrialItem = false,
-  ): boolean => {
-    if (hasActiveSubscription(user)) {
-      onAllowed();
-      return true;
-    }
-
-    if (
-      user.subscription.status === 'trial' &&
-      hasTrialRemaining(user, 'question')
-    ) {
-      if (isTrialItem && hasTrialRemaining(user, 'question')) {
-        // Increment trial usage
-        setUser((prev) => ({
-          ...prev,
-          subscription: {
-            ...prev.subscription,
-            trialQuestionsUsed: (prev.subscription.trialQuestionsUsed || 0) + 1,
-          },
-        }));
-        onAllowed();
-        return true;
-      }
-      setIsTrialExpired(false);
-      setModalFeatureTitle(featureName);
-      setIsSubscriptionModalOpen(true);
-      return false;
-    }
-
-    // Expired or non-subscriber
-    setIsTrialExpired(user.subscription.status === 'expired' || (user.subscription.status === 'trial' && !hasActiveTrial(user)));
-    setModalFeatureTitle(featureName);
-    setIsSubscriptionModalOpen(true);
-    return false;
+  const openStudy = (action: () => void) => {
+    if (firebaseUser?.uid === user.id && hasStudyAccess(user.subscription.status, user.subscription.expiresAt)) action();
+    else setRequestedTab('pricing');
   };
 
   // Handlers
@@ -177,28 +164,24 @@ export default function App() {
     unitId: string,
     lessonId: string,
   ) => {
-    requireSubscription(
-      'محتوى الدرس والأسئلة والملخص',
-      () => {
-        setSelectedSubjectId(subjectId);
-        setSelectedUnitId(unitId);
-        setSelectedLessonId(lessonId);
+    openStudy(() => {
+      setSelectedSubjectId(subjectId);
+      setSelectedUnitId(unitId);
+      setSelectedLessonId(lessonId);
 
-        // Update last opened lesson in progress
-        setProgress((prev) => ({
-          ...prev,
-          lastOpenedLesson: {
-            subjectId,
-            unitId,
-            lessonId,
-            timestamp: new Date().toISOString(),
-          },
-        }));
+      // Update last opened lesson in progress
+      setProgress((prev) => ({
+        ...prev,
+        lastOpenedLesson: {
+          subjectId,
+          unitId,
+          lessonId,
+          timestamp: new Date().toISOString(),
+        },
+      }));
 
-        setActiveTab('lesson-hub');
-      },
-      true,
-    );
+      setActiveTab('lesson-hub');
+    });
   };
 
   const handleMarkLessonCompleted = (lessonId: string) => {
@@ -292,20 +275,16 @@ export default function App() {
     questions: Question[],
     type: 'lesson' | 'unit' | 'subject' | 'comprehensive' | 'custom',
   ) => {
-    requireSubscription(
-      `اختبار: ${title}`,
-      () => {
-        const graded = questions.filter((q) => q.type !== 'short-answer');
-        if (!graded.length) {
-          setActiveTab('mistakes');
-          return;
-        }
-        setActiveQuiz({ title, questions: graded, type });
-        setQuizAttemptResult(null);
-        setActiveTab('active-quiz');
-      },
-      true,
-    );
+    openStudy(() => {
+      const graded = questions.filter((q) => q.type !== 'short-answer');
+      if (!graded.length) {
+        setActiveTab('mistakes');
+        return;
+      }
+      setActiveQuiz({ title, questions: graded, type });
+      setQuizAttemptResult(null);
+      setActiveTab('active-quiz');
+    });
   };
 
   const handleFinishQuiz = (
@@ -393,17 +372,11 @@ export default function App() {
         <Navbar
           activeTab={activeTab}
           setActiveTab={setActiveTab}
-          subjects={ALL_GRADE_1_SUBJECTS}
+          subjects={subjects}
           streakDays={progress.streakDays}
           user={user}
+          canStudy={canStudy}
           onSelectSearchResult={handleSelectSearchResult}
-          onOpenAiTutor={() => {
-            setAiTutorContext({
-              subject: selectedSubject?.title,
-              lesson: selectedLesson?.title,
-            });
-            setIsAiTutorOpen(true);
-          }}
           onOpenPricing={() => setActiveTab('pricing')}
           onOpenAccount={() => setActiveTab('account')}
           onOpenLogin={() => setActiveTab('login')}
@@ -412,23 +385,17 @@ export default function App() {
 
       {/* Main Container */}
       <main className="flex-1 w-full mx-auto">
+        {activeTab === 'study-loading' && (
+          <div className="max-w-7xl mx-auto px-4 py-10 text-right" role="status">
+            <p>{studyError ? 'تعذّر تحميل المواد.' : 'جارٍ تحميل المواد…'}</p>
+            {studyError && <button className="btn-dark mt-4" onClick={() => setStudyAttempt(attempt => attempt + 1)}>أعد المحاولة</button>}
+          </div>
+        )}
         {/* TAB 1: HOME */}
         {activeTab === 'home' && (
           <div className="space-y-8 animate-fade-in pb-12">
             {/* Hero Section */}
-            <HeroBanner
-              onStartPractice={() => {
-                requireSubscription(
-                  'بدء الاختبارات التفاعلية',
-                  () => setActiveTab('quizzes'),
-                  true,
-                );
-              }}
-              onBrowseSubjects={() => {
-                const el = document.getElementById('subjects-grid');
-                if (el) el.scrollIntoView({ behavior: 'smooth' });
-              }}
-            />
+            <HeroBanner onOpenPricing={() => setActiveTab('pricing')} />
 
             <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-8">
               <StreakPanel
@@ -439,27 +406,11 @@ export default function App() {
               {/* Continue Learning Banner */}
               <ContinueLearning
                 progress={progress}
-                subjects={ALL_GRADE_1_SUBJECTS}
+                subjects={subjects}
                 onOpenLesson={handleOpenLesson}
-                onOpenMistakes={() => {
-                  requireSubscription(
-                    'مراجعة الأخطاء',
-                    () => setActiveTab('mistakes'),
-                    true,
-                  );
-                }}
-                onStartQuickReview={() => {
-                  let pool: Question[] = [];
-                  GRADE_1_SUBJECTS.forEach((s) =>
-                    s.units.forEach((u) =>
-                      u.lessons.forEach((l) => pool.push(...l.questions)),
-                    ),
-                  );
-                  const random5 = pool
-                    .sort(() => Math.random() - 0.5)
-                    .slice(0, 5);
-                  handleStartQuiz('مراجعة سريعة (5 أسئلة)', random5, 'custom');
-                }}
+                canStudy={canStudy}
+                onOpenMistakes={() => setActiveTab('mistakes')}
+                onBrowseSubjects={() => setActiveTab('subjects')}
               />
 
               {/* Today Challenge Banner */}
@@ -471,8 +422,9 @@ export default function App() {
                   )
                   .reduce((best, a) => Math.max(best, a.percentage), 0)}
                 onStartChallenge={() => {
+                  if (!curriculum) return setActiveTab('quizzes');
                   let pool: Question[] = [];
-                  GRADE_1_SUBJECTS.forEach((s) =>
+                  term1.forEach((s) =>
                     s.units.forEach((u) =>
                       u.lessons.forEach((l) => pool.push(...l.questions)),
                     ),
@@ -484,132 +436,6 @@ export default function App() {
                 }}
               />
 
-              {/* Subjects Grid Section */}
-              <div
-                id="subjects-grid"
-                className="scroll-mt-24 space-y-5 text-right"
-              >
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-[#E5E2DE] pb-4">
-                  <div>
-                    <span className="text-[10px] font-bold text-[#A19D97] uppercase tracking-widest block">
-                      المقررات الدراسية • المنهج السعودي 1448هـ
-                    </span>
-                    <h2 className="text-xl sm:text-2xl font-bold font-serif-arabic text-[#1A1A1A]">
-                      {selectedSemester === 'term1'
-                        ? 'مواد الصف الأول الثانوي (الفصل الأول - 9 مواد)'
-                        : 'مواد الصف الأول الثانوي (الفصل الثاني - مجدولة)'}
-                    </h2>
-                  </div>
-
-                  {/* Semester Switcher Tabs */}
-                  <div className="flex items-center gap-1.5 p-1 bg-[#F5F2EB] border border-[#E5E2DE]">
-                    <button
-                      onClick={() => setSelectedSemester('term1')}
-                      className={`px-3.5 py-1.5 text-xs font-bold transition-all flex items-center gap-2 ${
-                        selectedSemester === 'term1'
-                          ? 'bg-[#1A1A1A] text-white shadow-xs'
-                          : 'text-[#6A6764] hover:text-[#1A1A1A]'
-                      }`}
-                    >
-                      <span>الفصل الدراسي الأول</span>
-                      <span
-                        className={`text-[10px] px-1.5 py-0.5 font-mono ${
-                          selectedSemester === 'term1'
-                            ? 'bg-[#333333] text-white'
-                            : 'bg-[#E5E2DE] text-[#6A6764]'
-                        }`}
-                      >
-                        9 مواد
-                      </span>
-                    </button>
-
-                    <button
-                      onClick={() => setSelectedSemester('term2')}
-                      className={`px-3.5 py-1.5 text-xs font-bold transition-all flex items-center gap-2 ${
-                        selectedSemester === 'term2'
-                          ? 'bg-[#1A1A1A] text-white shadow-xs'
-                          : 'text-[#6A6764] hover:text-[#1A1A1A]'
-                      }`}
-                    >
-                      <span>الفصل الثاني</span>
-                      <span
-                        className={`text-[10px] px-1.5 py-0.5 font-bold ${
-                          selectedSemester === 'term2'
-                            ? 'bg-amber-400 text-black'
-                            : 'bg-amber-100 text-amber-800'
-                        }`}
-                      >
-                        الفيزياء 1
-                      </span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Term 2 Notice when selected */}
-                {selectedSemester === 'term2' && (
-                  <div className="p-4 bg-amber-50 border border-amber-200 text-right space-y-1 animate-fade-in">
-                    <div className="flex items-center gap-2 text-amber-900 font-bold text-xs">
-                      <span>
-                        {' '}
-                        مادة الفيزياء 1 مقررة رسميًا في الفصل الدراسي الثاني
-                        (نظام المسارات)
-                      </span>
-                    </div>
-                    <p className="text-xs text-amber-800 leading-relaxed">
-                      بناءً على تنظيم الخطة الدراسية المعتمدة لطلاب أول ثانوي،
-                      تم نقل مقرر الفيزياء 1 إلى الترم الثاني، بينما يضم الترم
-                      الأول المقررات الـ 9 المقررة حاليًا.
-                    </p>
-                  </div>
-                )}
-
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {(selectedSemester === 'term1'
-                    ? GRADE_1_SUBJECTS
-                    : TERM_2_SUBJECTS
-                  ).map((subject) => {
-                    const totalLessons = subject.lessonsCount || 1;
-                    const completedLessons = subject.units.reduce((acc, u) => {
-                      return (
-                        acc +
-                        u.lessons.filter((l) =>
-                          progress.completedLessonIds.includes(l.id),
-                        ).length
-                      );
-                    }, 0);
-                    const percent = Math.round(
-                      (completedLessons / totalLessons) * 100,
-                    );
-
-                    return (
-                      <SubjectCard
-                        key={subject.id}
-                        subject={subject}
-                        progressPercent={percent}
-                        onOpenSubject={handleOpenSubject}
-                      />
-                    );
-                  })}
-                </div>
-
-                {selectedSemester === 'term1' && (
-                  <div className="p-3 bg-[#FAF9F7] border border-[#E5E2DE] text-xs text-[#7A7774] flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                      <span>
-                        مكتبتك الدراسية في مكان واحد. اختر المادة ثم الدرس الذي
-                        تريد مراجعته.
-                      </span>
-                    </div>
-                    <button
-                      onClick={() => setSelectedSemester('term2')}
-                      className="text-[#1A1A1A] hover:text-amber-700 font-bold underline text-xs cursor-pointer"
-                    >
-                      عرض مادة الفيزياء 1 في مقررات الترم الثاني ←
-                    </button>
-                  </div>
-                )}
-              </div>
             </div>
           </div>
         )}
@@ -691,8 +517,8 @@ export default function App() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {(selectedSemester === 'term1'
-                ? GRADE_1_SUBJECTS
-                : TERM_2_SUBJECTS
+                ? term1
+                : term2
               ).map((subject) => {
                 const totalLessons = subject.lessonsCount || 1;
                 const completedLessons = subject.units.reduce((acc, u) => {
@@ -758,6 +584,7 @@ export default function App() {
                 subject={selectedSubject}
                 unit={selectedUnit}
                 lesson={selectedLesson}
+                videoCatalog={curriculum?.videos}
                 progress={progress}
                 onBackToSubject={() => handleOpenSubject(selectedSubject.id)}
                 onOpenLesson={handleOpenLesson}
@@ -765,10 +592,7 @@ export default function App() {
                 onMarkLessonCompleted={handleMarkLessonCompleted}
                 onToggleBookmarkLesson={handleToggleBookmarkLesson}
                 onToggleBookmarkQuestion={handleToggleBookmarkQuestion}
-                onOpenAiTutor={(sTitle, lTitle) => {
-                  setAiTutorContext({ subject: sTitle, lesson: lTitle });
-                  setIsAiTutorOpen(true);
-                }}
+                getStudyToken={firebaseUser ? () => firebaseUser.getIdToken() : undefined}
                 onStartQuiz={handleStartQuiz}
                 onSaveLessonResult={(
                   score,
@@ -806,7 +630,7 @@ export default function App() {
           <div className="animate-fade-in">
             <QuestionBankView
               onAnswerQuestion={handleAnswerQuestion}
-              subjects={ALL_GRADE_1_SUBJECTS}
+              subjects={subjects}
               bookmarkedQuestionIds={progress.bookmarkedQuestionIds}
               onToggleBookmark={handleToggleBookmarkQuestion}
               onOpenLesson={handleOpenLesson}
@@ -818,7 +642,7 @@ export default function App() {
         {activeTab === 'quizzes' && (
           <div className="animate-fade-in">
             <QuizMakerView
-              subjects={ALL_GRADE_1_SUBJECTS}
+              subjects={subjects}
               onStartQuiz={handleStartQuiz}
             />
           </div>
@@ -851,7 +675,7 @@ export default function App() {
         {activeTab === 'summaries' && (
           <div className="animate-fade-in">
             <SummariesView
-              subjects={ALL_GRADE_1_SUBJECTS}
+              subjects={subjects}
               onOpenLessonQuestions={handleOpenLesson}
             />
           </div>
@@ -861,7 +685,7 @@ export default function App() {
         {activeTab === 'mistakes' && (
           <div className="animate-fade-in">
             <MistakesView
-              subjects={ALL_GRADE_1_SUBJECTS}
+              subjects={subjects}
               wrongAnswersMap={progress.wrongAnswersMap}
               onStartMistakesQuiz={(questions) => {
                 handleStartQuiz('اختبار أخطائي الشخصية', questions, 'custom');
@@ -874,7 +698,7 @@ export default function App() {
         {/* TAB: PROGRESS */}
         {activeTab === 'progress' && (
           <div className="animate-fade-in">
-            <ProgressView progress={progress} subjects={ALL_GRADE_1_SUBJECTS} />
+            <ProgressView progress={progress} subjects={subjects} />
           </div>
         )}
 
@@ -882,6 +706,7 @@ export default function App() {
         {activeTab === 'pricing' && (
           <PricingView
             user={user}
+            onOpenSubjects={() => setActiveTab('subjects')}
             onSignInForTrial={() => {
               const url = new URL(window.location.href);
               url.searchParams.set('login', 'trial');
@@ -899,10 +724,11 @@ export default function App() {
         {activeTab === 'account' && (
           <AccountView
             user={user}
+            canStudy={canStudy}
             onUpdateUser={setUser}
             onNavigatePricing={() => setActiveTab('pricing')}
             progress={progress}
-            subjects={ALL_GRADE_1_SUBJECTS}
+            subjects={subjects}
             onOpenLesson={handleOpenLesson}
             onOpenSubject={handleOpenSubject}
             onNavigateTab={setActiveTab}
@@ -920,32 +746,6 @@ export default function App() {
         )}
       </main>
 
-      {/* Subscription Paywall Modal */}
-      <SubscriptionModal
-        isOpen={isSubscriptionModalOpen}
-        onClose={() => setIsSubscriptionModalOpen(false)}
-        onViewPlans={() => {
-          setIsSubscriptionModalOpen(false);
-          setActiveTab('pricing');
-        }}
-        onSubscribeDirectly={(planId) => {
-          setIsSubscriptionModalOpen(false);
-          setActiveTab('pricing');
-        }}
-        user={user}
-        featureTitle={modalFeatureTitle}
-        isTrialExpired={isTrialExpired}
-      />
-
-      {/* AI Tutor Modal */}
-      <AiTutorModal
-        isOpen={isAiTutorOpen}
-        onClose={() => setIsAiTutorOpen(false)}
-        contextSubject={aiTutorContext.subject || selectedSubject?.title}
-        contextLesson={aiTutorContext.lesson || selectedLesson?.title}
-      />
-
-      {/* Footer */}
       {activeTab !== 'login' && <Footer onNavigateTab={setActiveTab} />}
     </div>
   );

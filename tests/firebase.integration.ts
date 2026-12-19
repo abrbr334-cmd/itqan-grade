@@ -96,9 +96,11 @@ test('plan trials are issued once to the verified account for the server-selecte
     ['standard', 'plus', 'pending', 'legacy'].map(name => createAccount(`${name}@example.test`)),
   );
   const { installAccountRoutes } = await import('../server/entitlements');
+  const { installStudyRoutes } = await import('../server/study');
   const api = express();
   api.use(express.json());
   installAccountRoutes(api);
+  installStudyRoutes(api);
   const server = await new Promise<ReturnType<typeof api.listen>>(resolve => {
     const listening = api.listen(0, '127.0.0.1', () => resolve(listening));
   });
@@ -115,12 +117,18 @@ test('plan trials are issued once to the verified account for the server-selecte
       ...(body ? { body: JSON.stringify(body) } : {}),
     },
   );
+  const requestCurriculum = (account: typeof standard | null) => fetch(
+    `http://127.0.0.1:${address.port}/api/study/curriculum`,
+    { headers: account ? { Authorization: `Bearer ${account.idToken}` } : {} },
+  );
   try {
     const doc = (account: typeof standard) => db.doc(`entitlements/${account.localId}`);
     assert.equal((await requestAccount(null, { planId: 'term' })).status, 401);
     assert.equal((await requestAccount(pending, { planId: 'annual' })).status, 400);
     assert.equal((await (await requestAccount(pending)).json()).subscription.status, 'none');
     assert.equal((await doc(pending).get()).exists, false);
+    assert.equal((await requestCurriculum(null)).status, 401);
+    assert.equal((await requestCurriculum(plus)).status, 403);
 
     const standardResponse = await requestAccount(standard, { planId: 'monthly', uid: plus.localId, expiresAt: '2099-01-01' });
     assert.equal(standardResponse.status, 200);
@@ -135,12 +143,19 @@ test('plan trials are issued once to the verified account for the server-selecte
     assert.equal(plusTrial.planId, 'term');
     assert.equal(Date.parse(plusTrial.expiresAt) - Date.parse(plusTrial.startsAt), 7 * 86_400_000);
     assert.deepEqual(plusTrial, retriedTrial);
+    const curriculumResponse = await requestCurriculum(plus);
+    assert.equal(curriculumResponse.status, 200);
+    assert.equal(curriculumResponse.headers.get('Cache-Control'), 'no-store');
+    const curriculum = await curriculumResponse.json();
+    assert(curriculum.term1[0].units[0].lessons[0].questions.length > 0);
+    assert.equal((await requestCurriculum(pending)).status, 403);
     assert.deepEqual((await (await requestAccount(standard)).json()).subscription, standardTrial);
     assert.deepEqual((await (await requestAccount(plus)).json()).subscription, plusTrial);
     assert.equal((await requestAccount(standard, { planId: 'term' })).status, 409);
 
     await doc(standard).update({ expiresAt: '2000-01-01T00:00:00.000Z' });
     assert.equal((await (await requestAccount(standard)).json()).subscription.status, 'expired');
+    assert.equal((await requestCurriculum(standard)).status, 403);
     assert.equal((await requestAccount(standard, { planId: 'monthly' })).status, 409);
     const legacyTrial = { ...standardTrial, expiresAt: new Date(Date.now() + 14 * 86_400_000).toISOString() };
     await doc(legacy).set(legacyTrial);

@@ -228,3 +228,12 @@ export interface WrongAnswerRecord {
 export interface QuizQuestion extends Question {}
 export interface UserProgress extends StudentProgress { notes?: UserNote[]; }
 
+export interface CurriculumVideo {
+  subject: string;
+  lesson: string;
+  videoUrl: string;
+  teacher: string;
+  duration: string;
+  description: string;
+}
+

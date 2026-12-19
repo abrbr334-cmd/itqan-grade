@@ -22,6 +22,7 @@ export const messages: Record<string, string> = {
   PAYMENTS_DISABLED: 'الدفع متوقف حاليًا.',
   ALREADY_SUBSCRIBED: 'لديك اشتراك ساري. أدره من إيصال Gumroad قبل شراء اشتراك آخر.',
   UNKNOWN_PLAN: 'الباقة غير معروفة.',
+  PLAN_UNAVAILABLE: 'هذه الباقة مقفلة حاليًا.',
   PRODUCT_CONFIGURATION_MISMATCH: 'إعداد الباقة لدى بوابة الدفع يحتاج مراجعة.',
 };
 const limit = (max: number) => {

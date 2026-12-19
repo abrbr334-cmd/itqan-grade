@@ -16,6 +16,7 @@ export interface SubscriptionPlan {
   durationLabel: string;
   description: string;
   aiLimit: number; // Monthly AI operations limit
+  purchaseAvailable?: boolean;
   popular?: boolean;
   savings?: string;
   features: string[];
@@ -47,9 +48,9 @@ export interface UserAccount {
 
 // Configurable Plans (No hardcoded values in UI components)
 export const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
- {id:'monthly',name:'إتقان Standard',price:19,currency:'ر.س',durationLabel:'شهرياً',description:'أساس قوي لمذاكرة أكثر انتظاماً.',aiLimit:50,features:['كل الدروس المتاحة لأول ثانوي','بنك الأسئلة والاختبارات التفاعلية','الملخصات وبطاقات المراجعة','سجل الأخطاء والستريك اليومي','50 رسالة للمعلم الذكي في الشهر']},
- {id:'term',name:'إتقان Plus',price:29,currency:'ر.س',durationLabel:'شهرياً',description:'مساحة أوسع للفهم والتدريب اليومي.',aiLimit:150,popular:true,badge:'للمذاكرة اليومية',features:['كل مزايا Standard','150 رسالة للمعلم الذكي في الشهر','تلخيص ذكي بثلاثة مستويات','مراجعة الأخطاء ونتائج الاختبارات','عرض الملخصات وحفظها PDF']},
- {id:'annual',name:'إتقان Pro',price:39,currency:'ر.س',durationLabel:'شهرياً',description:'لمن يجعل التعلّم جزءاً من يومه.',aiLimit:400,features:['كل مزايا Plus','400 رسالة للمعلم الذكي في الشهر','وصول لكل المحتوى المنشور','مساحة أكبر للشرح وحل المسائل','متابعة التقدم في حسابك']}
+ {id:'monthly',name:'إتقان Standard',price:19,currency:'ر.س',durationLabel:'شهرياً',description:'أساس قوي لمذاكرة أكثر انتظاماً.',aiLimit:50,features:['كل الدروس المتاحة لأول ثانوي','بنك الأسئلة والاختبارات التفاعلية','الملخصات وبطاقات المراجعة','سجل الأخطاء والستريك اليومي']},
+ {id:'term',name:'إتقان Plus',price:29,currency:'ر.س',durationLabel:'شهرياً',description:'مساحة أوسع للفهم والتدريب اليومي.',aiLimit:150,popular:true,badge:'للمذاكرة اليومية',features:['كل مزايا Standard','تلخيص ذكي بثلاثة مستويات','مراجعة الأخطاء ونتائج الاختبارات','عرض الملخصات وحفظها PDF']},
+ {id:'annual',name:'إتقان Pro',price:39,currency:'ر.س',durationLabel:'شهرياً',description:'لمن يجعل التعلّم جزءاً من يومه.',aiLimit:400,purchaseAvailable:false,features:['كل مزايا Plus','وصول لكل المحتوى المنشور','مساحة أكبر للشرح وحل المسائل','متابعة التقدم في حسابك']}
 ];
 
 // Free Trial Limits
@@ -83,8 +84,12 @@ export function createTrialSubscription(planId: SubscriptionPlanId, start = new 
 
 export const DEFAULT_USER_ACCOUNT: UserAccount = {
  id:'guest',name:'طالب إتقان',email:'',grade:'أول ثانوي — مسارات',
- subscription: createTrialSubscription('monthly'),
+ subscription: EMPTY_SUBSCRIPTION,
 };
+
+export function hasStudyAccess(status: SubscriptionStatus, expiresAt: string): boolean {
+  return (status === 'active' || status === 'trial') && Date.parse(expiresAt) > Date.now();
+}
 
 // Central Permission Helpers
 export function hasActiveSubscription(user: UserAccount): boolean {
