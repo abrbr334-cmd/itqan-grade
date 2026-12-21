@@ -191,3 +191,45 @@ test('the verified account can start Standard and move to Plus once for the serv
     await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
   }
 });
+
+test('private support inbox accepts guest complaints and requires the verified recipient to read them', async () => {
+  process.env.GOOGLE_APPLICATION_CREDENTIALS = 'emulator-only-initialized-app';
+  const {installComplaintRoutes} = await import('../server/complaints');
+  const {adminServices} = await import('../server/admin');
+  const email = 'inbox@example.test';
+  const api = express();
+  installComplaintRoutes(api, email);
+  const server = api.listen(0,'127.0.0.1');
+  try {
+    await new Promise<void>(resolve => server.once('listening',resolve));
+    const address = server.address();
+    assert(address && typeof address !== 'string');
+    const endpoint = `http://127.0.0.1:${address.port}/api/complaints`;
+    const submit = await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({page:'home',topic:'مشكلة تقنية',message:'مشكلة في عرض الصفحة'})});
+    assert.equal(submit.status,201);
+    const read = (id = '') => fetch(endpoint + '/inbox', {headers: {Authorization:'Bearer ' + id}});
+    assert.equal((await read()).status,403);
+    const signin = async (action: string, address: string) => {
+      const res = await fetch(`${authRoot}/identitytoolkit.googleapis.com/v1/accounts:${action}?key=demo`, {
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({email:address,password:'fixture-password',returnSecureToken:true})});
+      assert(res.ok);
+      return res.json();
+    };
+    const owner = await signin('signUp',email);
+    assert.equal((await read(owner.idToken)).status,403);
+    for (const id of [uid,owner.localId]) await getAuth(app).updateUser(id,{emailVerified:true});
+    const other = await signin('signInWithPassword','rules@example.test');
+    assert.equal((await read(other.idToken)).status,403);
+    const verified = await signin('signInWithPassword',email);
+    const res = await read(verified.idToken);
+    assert.equal(res.status,200);
+    const {reports} = await res.json();
+    assert.equal(reports[0].message,'مشكلة في عرض الصفحة');
+    const path = 'support_complaints/' + reports[0].id;
+    assert.equal((await request(path,'GET',undefined,false)).status,403);
+    assert.equal((await request(path)).status,403);
+    await adminServices().db.doc(path).delete();
+  } finally { server.close(); }
+});

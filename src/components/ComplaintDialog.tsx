@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { CheckCircle2, Clock3, Loader2, MessageSquareWarning, Send, X } from 'lucide-react';
+import { CheckCircle2, Loader2, MessageSquareWarning, Send, X } from 'lucide-react';
 import { complaintPages, complaintTopics } from '../config/complaints';
 
-type Result = 'accepted' | 'pending_activation';
+import { forwardComplaint } from '../config/complaintMail';
 
 export function ComplaintDialog({ dialogRef, page }: {
   dialogRef: React.RefObject<HTMLDialogElement | null>;
@@ -10,7 +10,7 @@ export function ComplaintDialog({ dialogRef, page }: {
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [result, setResult] = useState<Result | null>(null);
+  const [saved, setSaved] = useState(false);
   const [message, setMessage] = useState('');
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -20,21 +20,30 @@ export function ComplaintDialog({ dialogRef, page }: {
       setError('اكتب وصفًا للمشكلة من ٥ أحرف على الأقل.');
       return;
     }
+    const fields = new FormData(form);
+    const report = {
+      topic: String(fields.get('topic')), message: message.trim(),
+      email: String(fields.get('email') ?? '').trim(), page,
+    };
     setBusy(true);
     setError('');
     try {
       const response = await fetch('/api/complaints', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        signal: AbortSignal.timeout(55_000),
-        body: JSON.stringify({ ...Object.fromEntries(new FormData(form)), page }),
+        signal: AbortSignal.timeout(25_000),
+        body: JSON.stringify({ ...report, website: fields.get('website') }),
       });
       const data = await response.json();
-      if (!response.ok || !['accepted', 'pending_activation'].includes(data.status)) {
+      if (!response.ok || data.status !== 'saved') {
         setError(data.error || 'تعذّر تأكيد الإرسال. حاول مرة أخرى.');
         return;
       }
-      setResult(data.status);
+      // Storage succeeds independently of a blocked or interrupted email notification.
+      if (data.formId) {
+        void forwardComplaint({...report, page: complaintPages[page]}, data.formId).catch(() => {});
+      }
+      setSaved(true);
       setMessage('');
     } catch {
       setError('تعذّر تأكيد الإرسال. تأكد من اتصالك وحاول مرة أخرى.');
@@ -44,18 +53,17 @@ export function ComplaintDialog({ dialogRef, page }: {
   };
   return (
     <dialog className="complaint" ref={dialogRef} aria-labelledby="complaint-heading"
-      onClose={() => { setResult(null); setError(''); }}>
+      onClose={() => { setSaved(false); setError(''); }}>
       <header>
         <MessageSquareWarning size={23} />
         <h2 id="complaint-heading">الشكاوى والإبلاغ عن مشكلة</h2>
         <button type="button" aria-label="إغلاق الشكاوى" onClick={() => dialogRef.current?.close()}><X size={19} /></button>
       </header>
-      {result ? (
+      {saved ? (
         <section className="complaint-result" role="status">
-          {result === 'accepted'
-            ? <><CheckCircle2 size={40} /><h3>شكرًا لك، استلمنا شكواك.</h3></>
-            : <><Clock3 size={40} /><h3>حُفظت شكواك بانتظار تفعيل البريد</h3>
-              <p>ستصل إلى فريق إتقان بعد تفعيل بريد الاستقبال. لا تحتاج إلى إعادة إرسالها.</p></>}
+          <CheckCircle2 size={40} />
+          <h3>شكرًا لك، استلمنا شكواك.</h3>
+          <p>حُفظت في صندوق شكاوى إتقان لمراجعتها.</p>
           <button className="btn-dark" onClick={() => dialogRef.current?.close()}>تم</button>
         </section>
       ) : (
@@ -76,7 +84,7 @@ export function ComplaintDialog({ dialogRef, page }: {
             <input name="email" type="email" dir="ltr" autoComplete="email" maxLength={254} placeholder="name@example.com" />
           </label>
           <input name="website" type="text" hidden tabIndex={-1} autoComplete="off" />
-          <p className="complaint-note">لا تكتب كلمة المرور أو بيانات الدفع. تُرسل الشكوى إلى فريق إتقان عبر FormSubmit التي تحتفظ بها لمدة ٣٠ يومًا.</p>
+          <p className="complaint-note">لا تكتب كلمة المرور أو بيانات الدفع. تُحفظ الشكوى لدى إتقان ٣٠ يومًا. قد نرسل نسخة إلى بريد الفريق عبر FormSubmit التي تحتفظ بها ٣٠ يومًا.</p>
           {error && <p role="alert">{error}</p>}
           <button type="submit" className="btn-dark" disabled={busy} aria-busy={busy}>
             {busy ? <><Loader2 size={16} className="animate-spin" /> جارٍ الإرسال…</> : <><Send size={16} /> إرسال الشكوى</>}

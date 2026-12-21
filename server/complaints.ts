@@ -1,4 +1,6 @@
 import express from 'express';
+import { adminConfigured, adminServices, requestUser } from './admin';
+import type { Complaint } from '../src/config/complaintMail';
 import { complaintPages, complaintTopics } from '../src/config/complaints';
 
 const validEmail = (value: string) =>
@@ -13,12 +15,55 @@ function parseComplaint(body: any) {
   return { page: complaintPages[page], topic, message: message.trim(), email };
 }
 
+const retention = 30 * 86400_000;
+
+function complaints() {
+  return adminServices().db.collection('support_complaints');
+}
+
+async function saveComplaint(report: Complaint) {
+  await complaints().add({ ...report, createdAt: Date.now() });
+}
+
+async function removeExpired() {
+  const expired = await complaints().where('createdAt', '<=', Date.now() - retention).limit(200).get();
+  if (!expired.empty) {
+    const batch = adminServices().db.batch();
+    expired.docs.forEach(doc => batch.delete(doc.ref));
+    await batch.commit();
+  }
+}
+
 export function installComplaintRoutes(
   app: express.Express,
   inbox = process.env.COMPLAINTS_EMAIL?.trim(),
-  send = fetch,
+  save = saveComplaint,
 ) {
-  // Keep only counters, never complaint text or contact details.
+  if (adminConfigured) {
+    const clean = () => void removeExpired().catch(() => console.warn('Support retention cleanup unavailable'));
+    setInterval(clean, 3600_000).unref();
+    clean();
+  }
+
+  // Only the verified owner of the configured inbox can read reports.
+  app.get('/api/complaints/inbox', async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const owner = await requestUser(req).catch(() => null);
+    if (!owner?.email_verified || !inbox || owner.email?.toLowerCase() !== inbox.toLowerCase()) {
+      res.status(403).json({error:'غير مصرح'});
+      return;
+    }
+    try {
+      const before = Number(req.query.before) || Date.now() + 1;
+      const result = await complaints().where('createdAt', '>', Date.now() - retention)
+        .where('createdAt', '<', before).orderBy('createdAt', 'desc').limit(51).get();
+      res.json({ reports: result.docs.slice(0,50).map(doc => ({...doc.data(), id:doc.id})), more: result.size > 50 });
+    } catch {
+      res.status(503).json({error:'تعذّر فتح الشكاوى حاليًا.'});
+    }
+  });
+
+  // Rate limits are local and do not save IP addresses with the reports.
   const counts = new Map<string, number>();
   let total = 0;
   let resetAt = 0;
@@ -54,51 +99,14 @@ export function installComplaintRoutes(
     counts.set(ip, count + 1);
     total++;
 
-    let stage = 'configuration';
     try {
-      // Keep the same form identity across tabs and never relay query parameters.
-      const origin = new URL(process.env.APP_BASE_URL || 'https://itqan-grade-node.onrender.com').origin;
-      stage = 'connection';
-      const response = await send('https://formsubmit.co/ajax/' + inbox, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json', Accept: 'application/json',
-          'User-Agent': 'Itqan/1.0 (+' + origin + ')',
-          Origin: origin, Referer: origin + '/',
-        },
-        redirect: 'manual',
-        signal: AbortSignal.timeout(45_000),
-        body: JSON.stringify({
-          _subject: 'إتقان | ' + report.topic,
-          _url: origin + '/',
-          _template: 'table',
-          'الصفحة': report.page,
-          'نوع الشكوى': report.topic,
-          message: report.message,
-          ...(report.email ? {email: report.email} : {}),
-        }),
-      });
-      stage = 'HTTP ' + response.status;
-      if (response.headers.get('cf-mitigated') === 'challenge') stage += ' challenge';
-      if (!response.ok) throw new Error();
-      const data = await response.json();
-      stage += ' rejected';
-      if (data.success === true || data.success === 'true') {
-        res.json({status: 'accepted'});
-        return;
-      }
-      // FormSubmit holds submissions until the recipient activates the form.
-      if (/this form needs activation/i.test(data.message ?? '')) {
-        res.status(202).json({status: 'pending_activation'});
-        return;
-      }
-      throw new Error();
-    } catch (error) {
-      // Do not log the provider URL, raw errors, submission or provider response.
-      const cause = error instanceof Error ? error.cause as {code?: string} : undefined;
-      const code = cause?.code && /^[A-Z_0-9]{2,40}$/.test(cause.code) ? cause.code : '';
-      console.warn('Complaint forwarding failed', stage, code);
-      res.status(502).json({error: 'تعذّر تأكيد إرسال الشكوى. احتفظنا بالنص هنا لتعيد المحاولة.'});
+      await save(report);
+      // This optional, public ID is provided by FormSubmit after activation.
+      // Never expose the destination email, even if misconfigured as an ID.
+      const id = process.env.COMPLAINTS_PUBLIC_FORM_ID?.trim();
+      res.status(201).json({status:'saved', formId: id && /^[a-f0-9]{32}$/i.test(id) ? id : undefined});
+    } catch {
+      res.status(503).json({error: 'تعذّر حفظ الشكوى. احتفظنا بالنص هنا لتعيد المحاولة.'});
     }
   });
 }

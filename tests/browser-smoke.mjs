@@ -83,11 +83,16 @@ try {
   assert.equal(await page.locator('#subjects-grid').count(),0);
   assert.equal(await page.getByText('خمس أسئلة. فكرة أوضح.').count(),0);
   const submissions = [];
+  const notifications = [];
+  await page.route('https://formsubmit.co/ajax/**', route => {
+   if (route.request().method() === 'POST') notifications.push(route.request().postDataJSON());
+   return route.fulfill({headers: {'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Content-Type'},json:{success:'true'}});
+  });
   await page.route('**/api/complaints', route => {
    submissions.push(route.request().postDataJSON());
    return submissions.length === 1
     ? route.fulfill({status:502,json:{error:'تعذّر الإرسال'}})
-    : route.fulfill({status:200,json:{status:'accepted'}});
+    : route.fulfill({status:200,json:{status:'saved',formId:'a'.repeat(32)}});
   });
   await page.getByRole('button',{name:'الشكاوى',exact:true}).click();
   await dialog.getByRole('combobox').selectOption({label:'مشكلة تقنية'});
@@ -99,6 +104,10 @@ try {
   assert.equal(await description.inputValue(),'المشكلة في عرض الصفحة');
   await submit.click();
   await dialog.getByText(/استلمنا شكواك/).waitFor();
+  await page.waitForTimeout(350);
+  assert.equal(notifications.length,1);
+  assert.equal(notifications[0]['الصفحة'],'الرئيسية');
+  assert.equal(notifications[0].email,undefined);
   assert.equal(submissions.length,2);
   assert.equal(submissions[0].page,'home');
   assert.equal(submissions[0].email,'');

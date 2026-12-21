@@ -1,3 +1,4 @@
+import { ComplaintInbox } from './ComplaintInbox';
 import { OrdersView } from './OrdersView';
 import React, { useState } from 'react';
 import {
@@ -108,6 +109,7 @@ export function AccountView(p: Props) {
         {a.firebaseUser && <button className="account-sidebar-logout" onClick={a.signOutUser}><LogOut size={17} />تسجيل الخروج</button>}
       </aside>
       <div className="account-content">
+      {section === "overview" && a.firebaseUser?.emailVerified && <ComplaintInbox key={a.firebaseUser.uid} user={a.firebaseUser} />}
       {section === 'orders' && <OrdersView />}
       {section === 'profile' && <section className="account-profile">
         <span className="eyebrow">بيانات حسابك</span><h1>ملفي الشخصي</h1><p>معلوماتك الأساسية في إتقان.</p>
