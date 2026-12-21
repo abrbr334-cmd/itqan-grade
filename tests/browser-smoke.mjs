@@ -61,6 +61,10 @@ try {
   assert.equal(new URL(page.url()).searchParams.get('login'), 'trial');
   await page.reload({waitUntil: 'networkidle'});
   await page.getByRole('button', {name: 'المتابعة باستخدام Google'}).waitFor();
+  const dialog = page.getByRole('dialog', {name: 'الشكاوى والإبلاغ عن مشكلة'});
+  await page.getByRole('button', {name: 'الشكاوى والإبلاغ عن مشكلة'}).click();
+  await dialog.getByText(/صفحة تسجيل الدخول/).waitFor();
+  await page.keyboard.press('Escape');
   await play.waitFor();
   const paused = await motionState();
   assert(paused.length && paused.every(state => state === 'paused'));
@@ -78,6 +82,31 @@ try {
   assert.equal(await page.locator('.hero-actions button').first().textContent().then(text => text.trim()), 'انتقل إلى الاشتراكات');
   assert.equal(await page.locator('#subjects-grid').count(),0);
   assert.equal(await page.getByText('خمس أسئلة. فكرة أوضح.').count(),0);
+  const submissions = [];
+  await page.route('**/api/complaints', route => {
+   submissions.push(route.request().postDataJSON());
+   return submissions.length === 1
+    ? route.fulfill({status:502,json:{error:'تعذّر الإرسال'}})
+    : route.fulfill({status:200,json:{status:'accepted'}});
+  });
+  await page.getByRole('button',{name:'الشكاوى',exact:true}).click();
+  await dialog.getByRole('combobox').selectOption({label:'مشكلة تقنية'});
+  const description = dialog.getByLabel('وصف المشكلة');
+  await description.fill('المشكلة في عرض الصفحة');
+  const submit = dialog.getByRole('button',{name:'إرسال الشكوى'});
+  await submit.click();
+  await dialog.getByRole('alert').waitFor();
+  assert.equal(await description.inputValue(),'المشكلة في عرض الصفحة');
+  await submit.click();
+  await dialog.getByText(/استلمنا شكواك/).waitFor();
+  assert.equal(submissions.length,2);
+  assert.equal(submissions[0].page,'home');
+  assert.equal(submissions[0].email,'');
+  await dialog.getByRole('button',{name:'تم',exact:true}).click();
+  await page.locator('footer').getByRole('button',{name:'الشكاوى والإبلاغ عن مشكلة'}).click();
+  assert.equal(await description.inputValue(),'');
+  await dialog.getByRole('button',{name:'إغلاق الشكاوى'}).click();
+  console.log('PASS complaint form, guest access and retry at width ' + width);
   const nav = page.getByRole('navigation', {name: 'التنقل الرئيسي'});
   for (const label of ['المواد','بنك الأسئلة','الاختبارات','الملخصات','أخطائي','تقدمي']) {
    await nav.getByRole('button',{name:label,exact:true}).click();

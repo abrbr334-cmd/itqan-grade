@@ -1,3 +1,4 @@
+import { installComplaintRoutes } from './server/complaints';
 import { registerBillingWebhooks } from './server/billing/registration';
 import { discoverBillingCatalog } from './server/billing/discovery';
 import 'dotenv/config';
@@ -38,6 +39,7 @@ async function startServer() {
     console.error('Billing catalog unavailable; checkout remains disabled');
   }
   billingService(); // Fail closed before listening if live configuration is incomplete.
+  installComplaintRoutes(app);
   app.use((req,res,next) => req.path === '/api/billing/gumroad/webhook' ? next() : express.json({limit:'10mb'})(req,res,next));
   installBillingRoutes(app, billingService, requestUser);
   // Diagnostic endpoint only: never grants entitlements or processes payments.

@@ -3,9 +3,10 @@ import { Subject, SearchResultItem } from '../types';
 import { UserAccount } from '../config/subscriptionConfig';
 import { useAuth } from '../context/AuthContext';
 import { Brand } from './Brand';
-import { Search, Flame, ArrowUpLeft, LockKeyhole, User, X } from 'lucide-react';
+import { MessageSquareWarning, Search, Flame, ArrowUpLeft, LockKeyhole, User, X } from 'lucide-react';
 interface NavbarProps {
   motionButton: React.ReactNode;
+  onComplaint: () => void;
   activeTab: string;
   setActiveTab: (s: string) => void;
   subjects: Subject[];
@@ -131,6 +132,9 @@ export function Navbar(p: NavbarProps) {
             </button>
           ))}
         </nav>
+        <button className="nav-complaint" onClick={p.onComplaint}>
+          <MessageSquareWarning size={15} /> الشكاوى
+        </button>
         <button className="nav-upgrade" onClick={p.onOpenPricing}>
           ارتقِ بتجربتك <ArrowUpLeft size={15} />
         </button>

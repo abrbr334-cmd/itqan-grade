@@ -13,6 +13,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 interface Props {
+  onComplaint: () => void;
   user: UserAccount;
   onNavigateHome: () => void;
   onNavigateAccount: () => void;
@@ -258,7 +259,7 @@ export function LoginView(p: Props) {
               </div>
             </>
           )}
-          <div className="auth-fine">تعلّم على وتيرتك. كل يوم خطوة جديدة.</div>
+          <button type="button" className="auth-link" onClick={p.onComplaint}>الشكاوى والإبلاغ عن مشكلة</button>
         </div>
       </section>
     </div>

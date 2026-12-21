@@ -3,7 +3,9 @@ import { Brand } from './Brand';
 import { ArrowUpLeft } from 'lucide-react';
 export function Footer({
   onNavigateTab,
+  onComplaint,
 }: {
+  onComplaint: () => void;
   onNavigateTab: (s: string) => void;
 }) {
   return (
@@ -29,6 +31,7 @@ export function Footer({
         </div>
         <div>
           <span>رحلتك</span>
+          <button onClick={onComplaint}>الشكاوى والإبلاغ عن مشكلة</button>
           <button onClick={() => onNavigateTab('progress')}>
             التقدم والنتائج
           </button>

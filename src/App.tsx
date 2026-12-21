@@ -2,6 +2,7 @@ import { CheckoutPage } from './components/CheckoutPage';
 import { useStudyStreak } from './hooks/useStudyStreak';
 import { useLearningProgress } from './hooks/useLearningProgress';
 import { StreakPanel } from './components/StreakPanel';
+import { ComplaintDialog } from './components/ComplaintDialog';
 import { LakeScene } from './components/LakeScene';
 import { Flame, Pause, Play, X } from 'lucide-react';
 import { isCorrectAnswer } from './utils/answers';
@@ -40,6 +41,8 @@ const PUBLIC_TABS = new Set(['home', 'pricing', 'checkout', 'login', 'account'])
 type Curriculum = { term1: Subject[]; term2: Subject[]; videos: CurriculumVideo[] };
 
 export default function App() {
+  const complaintRef = React.useRef<HTMLDialogElement>(null);
+  const openComplaint = () => complaintRef.current?.showModal();
   const [scenePaused, setScenePaused] = useState(() => {
     try { return localStorage.getItem('itqan:pause-scenery') === 'true'; }
     catch { return false; }
@@ -377,6 +380,7 @@ export default function App() {
       <div className="study-backdrop">
         <LakeScene />
       </div>
+      <ComplaintDialog key={uid} dialogRef={complaintRef} page={activeTab} />
       {activeTab === 'login' && motionButton}
       {notice && (
         <div className="streak-toast" role="status">
@@ -395,6 +399,7 @@ export default function App() {
       {/* Navbar */}
       {activeTab !== 'login' && (
         <Navbar
+          onComplaint={openComplaint}
           motionButton={motionButton}
           activeTab={activeTab}
           setActiveTab={setActiveTab}
@@ -764,6 +769,7 @@ export default function App() {
         {/* TAB: LOGIN (صفحة تسجيل الدخول) */}
         {activeTab === 'login' && (
           <LoginView
+            onComplaint={openComplaint}
             user={user}
             onNavigateHome={() => setActiveTab('home')}
             onNavigateAccount={() => setActiveTab(isTrialLogin ? 'pricing' : 'account')}
@@ -772,7 +778,7 @@ export default function App() {
         )}
       </main>
 
-      {activeTab !== 'login' && <Footer onNavigateTab={setActiveTab} />}
+      {activeTab !== 'login' && <Footer onNavigateTab={setActiveTab} onComplaint={openComplaint} />}
     </div>
   );
 }

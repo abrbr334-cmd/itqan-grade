@@ -4,6 +4,7 @@ import App from './App.tsx';
 import { AuthProvider } from './context/AuthContext';
 import './index.css';
 import './landscape.css';
+import './complaints.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
