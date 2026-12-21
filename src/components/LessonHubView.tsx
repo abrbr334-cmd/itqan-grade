@@ -1,4 +1,5 @@
 import { SummaryScreen } from './SummaryScreen';
+import { GeometryDemo } from './GeometryDemo';
 import { StudyText } from './StudyText';
 import { AnswerInput } from './AnswerInput';
 import { isCorrectAnswer } from '../utils/answers';
@@ -76,7 +77,6 @@ export const LessonHubView: React.FC<LessonHubViewProps> = ({
   const [quizCount, setQuizCount] = useState(lesson.questions.filter(q => q.type !== 'short-answer').length);
   const quizQuestions = lesson.questions.filter(q => q.type !== 'short-answer').slice(0, quizCount);
   // Look up matched video from curriculum videos dataset strictly by lesson title or lesson URL
-  const isVideoUnavailable = lesson.videoStatus === 'unavailable' || (!lesson.videoUrl && !videoCatalog.some(video => video.lesson === lesson.title));
 
   const matchedVideo = (() => {
     if (lesson.videoUrl) {
@@ -89,7 +89,7 @@ export const LessonHubView: React.FC<LessonHubViewProps> = ({
       };
     }
 
-    const exactMatch = videoCatalog.find(
+    const exactMatch = lesson.videoStatus === 'unavailable' ? undefined : videoCatalog.find(
       v =>
         v.lesson === lesson.title ||
         (v.subject.includes(subject.title) && (v.lesson.includes(lesson.title) || lesson.title.includes(v.lesson)))
@@ -198,7 +198,7 @@ export const LessonHubView: React.FC<LessonHubViewProps> = ({
               {subject.title} • {unit.title}
             </span>
             <h1 className="text-xl sm:text-2xl font-bold font-serif-arabic italic text-white mt-1">
-              {lesson.title}
+              {lesson.syllabusCode && <bdi dir="ltr">{lesson.syllabusCode} </bdi>}{lesson.title}
             </h1>
             {lesson.titleEn && (
               <p className="text-xs font-mono text-[#D0CCC7] mt-0.5 dir-ltr text-right">
@@ -518,6 +518,7 @@ export const LessonHubView: React.FC<LessonHubViewProps> = ({
                   </div>
                 </div>
 
+                <GeometryDemo demo={lesson.demo} />
                 {/* Key Takeaways */}
                 <div className="bg-white border border-[#E5E2DE] p-6 space-y-3">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-[#1A1A1A]">

@@ -7,6 +7,8 @@ type Exercise = Pick<Question, 'question' | 'type' | 'options' | 'correctAnswer'
 export type Notes = {
   definitions: Record<string, string>;
   points: string[];
+  example?: string;
+  activity?: boolean;
   summary: string[];
   exercises: Exercise[];
 };
@@ -28,8 +30,9 @@ export function chapterLesson(notes: Notes, lesson: Omit<Lesson, 'summaryContent
   const summaryContent = [
     '## التعاريف',
     ...terms.map(([name, definition]) => `**${name}** — ${definition}`),
-    '## أهم النقاط',
-    ...notes.points.map(point => '• ' + point),
+    notes.activity ? '## خطوات النشاط' : '## أهم النقاط',
+    ...notes.points.map((point, i) => (notes.activity ? (i + 1) + '. ' : '• ') + point),
+    ...(notes.example ? ['## مثال محلول', notes.example] : []),
     '## الخلاصة',
     ...notes.summary,
   ].join('\n');

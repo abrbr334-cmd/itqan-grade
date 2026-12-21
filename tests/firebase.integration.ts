@@ -147,9 +147,11 @@ test('the verified account can start Standard and move to Plus once for the serv
     assert.equal(curriculumResponse.status, 200);
     assert.equal(curriculumResponse.headers.get('Cache-Control'), 'no-store');
     const curriculum = await curriculumResponse.json();
-    const chapter = curriculum.term1.find((s: any) => s.id === "math-1").units[0];
-    assert.equal(chapter.lessons.length, 8);
-    assert.equal(chapter.lessons.flatMap((l: any) => l.questions).filter((q: any) => q.id.startsWith(q.lessonId + "-review-")).length, 124);
+    const math = curriculum.term1.find((s: any) => s.id === 'math-1');
+    assert.deepEqual(math.units.map((u: any) => u.lessons.length), [10, 9, 9, 9]);
+    const core = math.units[0].lessons.filter((l: any) => l.syllabusCode);
+    assert.equal(core.flatMap((l: any) => l.questions).filter((q: any) => q.id.startsWith(q.lessonId + '-review-')).length, 124);
+    assert.match(math.units[3].lessons[8].summaryContent, /نظرية المفصلة/);
     assert.equal((await requestCurriculum(pending)).status, 403);
     assert.deepEqual((await (await requestAccount(standard)).json()).subscription, standardTrial);
     assert.deepEqual((await (await requestAccount(plus)).json()).subscription, plusTrial);

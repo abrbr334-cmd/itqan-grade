@@ -49,6 +49,8 @@ export interface LessonExample {
 }
 
 export interface Lesson {
+  syllabusCode?: string;
+  demo?: 'transversal' | 'triangle-range';
   id: string;
   subjectId: string;
   unitId: string;

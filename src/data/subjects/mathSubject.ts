@@ -1,4 +1,4 @@
-import { Subject } from '../../types';
+import { Subject, Unit } from '../../types';
 import { chapterLesson, math } from './reasoning/lesson';
 import { induction } from './reasoning/induction';
 import { logic, conditional } from './reasoning/logic';
@@ -7,17 +7,14 @@ import { algebra } from './reasoning/algebra';
 import { segments } from './reasoning/segments';
 import { angles } from './reasoning/angles';
 
-export const MATH_SUBJECT: Subject = {
-  id: 'math-1',
-  title: 'الرياضيات 1',
-  iconName: 'Calculator',
-  semester: 'الفصل الأول',
-  unitsCount: 4,
-  lessonsCount: 18,
-  questionsCount: 208,
-  description: 'التبرير والبرهان، التوازي والتعامد، المثلثات المتطابقة، والعلاقات في المثلث في منهج أول ثانوي مسارات.',
-  color: '#1A1A1A',
-  units: [
+import { guideLesson, geometryUnit } from './geometry/guide';
+import { practice } from './geometry/practice';
+import { preparation, biconditional } from './geometry/preparation';
+import { parallel } from './geometry/parallel';
+import { congruence } from './geometry/congruence';
+import { relations } from './geometry/relations';
+
+const units: Unit[] = [
     {
       id: 'math-u1',
       subjectId: 'math-1',
@@ -25,6 +22,7 @@ export const MATH_SUBJECT: Subject = {
       order: 1,
       description: 'من الأنماط والتخمين والمنطق إلى البراهين الجبرية وإثبات علاقات القطع المستقيمة والزوايا.',
       lessons: [
+        guideLesson('math-u1', 1, preparation),
         // Progress and bookmarks use the original lesson IDs, independently of display order.
         chapterLesson(induction, {
           id: 'math-u1-l1',
@@ -32,7 +30,8 @@ export const MATH_SUBJECT: Subject = {
           unitId: 'math-u1',
           title: 'التبرير الاستقرائي والتخمين',
           titleEn: 'Inductive Reasoning and Conjecture',
-          order: 1,
+          syllabusCode: '1-1',
+          order: 2,
           duration: '20 دقيقة',
           videoUrl: 'https://www.youtube.com/watch?v=bFgpG-DWycA',
           teacherName: 'أ. أحمد الفديد / عين دروس',
@@ -163,7 +162,8 @@ export const MATH_SUBJECT: Subject = {
           unitId: 'math-u1',
           title: 'المنطق',
           titleEn: 'Logic',
-          order: 2,
+          syllabusCode: '1-2',
+          order: 3,
           duration: '28 دقيقة',
           videoUrl: 'https://www.youtube.com/watch?v=0Q5cziu2LOY',
           teacherName: 'أ. أحمد الفديد / عين دروس',
@@ -182,7 +182,8 @@ export const MATH_SUBJECT: Subject = {
           unitId: 'math-u1',
           title: 'العبارات الشرطية',
           titleEn: 'Conditional Statements',
-          order: 3,
+          syllabusCode: '1-3',
+          order: 4,
           duration: '25 دقيقة',
           videoUrl: 'https://www.youtube.com/watch?v=0Q5cziu2LOY',
           teacherName: 'أ. أحمد الفديد / عين دروس',
@@ -267,13 +268,15 @@ export const MATH_SUBJECT: Subject = {
             }
           ]
         }),
+        guideLesson('math-u1', 5, biconditional),
         chapterLesson(deduction, {
           id: 'math-u1-l4',
           subjectId: 'math-1',
           unitId: 'math-u1',
           title: 'التبرير الاستنتاجي',
           titleEn: 'Deductive Reasoning',
-          order: 4,
+          syllabusCode: '1-4',
+          order: 6,
           duration: '22 دقيقة',
           videoUrl: 'https://www.youtube.com/watch?v=4l4Nn7G_s2c',
           teacherName: 'أ. أحمد الفديد / عين دروس',
@@ -338,7 +341,8 @@ export const MATH_SUBJECT: Subject = {
           unitId: 'math-u1',
           title: 'المسلمات والبراهين الحرة',
           titleEn: 'Postulates and Paragraph Proofs',
-          order: 5,
+          syllabusCode: '1-5',
+          order: 7,
           duration: '25 دقيقة',
           videoUrl: 'https://www.youtube.com/watch?v=s2tiMGmbY7E',
           teacherName: 'أ. أحمد الفديد / عين دروس',
@@ -422,7 +426,8 @@ export const MATH_SUBJECT: Subject = {
           unitId: 'math-u1',
           title: 'البرهان الجبري',
           titleEn: 'Algebraic Proof',
-          order: 6,
+          syllabusCode: '1-6',
+          order: 8,
           duration: '22 دقيقة',
           videoUrl: 'https://www.youtube.com/watch?v=5u9BQj2SczE',
           teacherName: 'أ. أحمد الفديد / عين دروس',
@@ -507,7 +512,8 @@ export const MATH_SUBJECT: Subject = {
           unitId: 'math-u1',
           title: 'إثبات علاقات بين القطع المستقيمة',
           titleEn: 'Proving Segment Relationships',
-          order: 7,
+          syllabusCode: '1-7',
+          order: 9,
           duration: '21 دقيقة',
           videoUrl: 'https://www.youtube.com/watch?v=5bSc60FL1eY',
           teacherName: 'أ. أحمد الفديد / عين دروس',
@@ -602,7 +608,8 @@ export const MATH_SUBJECT: Subject = {
           unitId: 'math-u1',
           title: 'إثبات علاقات بين الزوايا',
           titleEn: 'Proving Angle Relationships',
-          order: 8,
+          syllabusCode: '1-8',
+          order: 10,
           duration: '27 دقيقة',
           videoUrl: 'https://www.youtube.com/watch?v=IsuEiL2yjjg',
           teacherName: 'أ. أحمد الفديد / عين دروس',
@@ -694,1032 +701,21 @@ export const MATH_SUBJECT: Subject = {
         })
       ]
     },
-    {
-      id: 'math-u2',
-      subjectId: 'math-1',
-      title: 'الوحدة الثانية: التوازي والتعامد',
-      order: 2,
-      description: 'المستقيمات المتوازية، الزوايا الناتجة عن القاطع، وميل المستقيم ومعادلته.',
-      lessons: [
-        {
-          id: 'math-u2-l1',
-          subjectId: 'math-1',
-          unitId: 'math-u2',
-          title: 'المستقيمان والقاطع والزوايا',
-          titleEn: 'Lines, Transversals and Angles',
-          order: 1,
-          duration: '25 دقيقة',
-          videoUrl: 'https://www.youtube.com/watch?v=uZYzP_Lw--E',
-          teacherName: 'أ. أحمد الفديد / عين دروس',
-          channelName: 'عين دروس',
-          videoStatus: 'verified',
-          verified: true,
-          concept: 'عندما يقطع مستقيم مستقيمين متوازيين تنشأ أزواج متطابقة ومتكاملة من الزوايا.',
-          summaryContent: `**العلاقات بين الزوايا الناتجة عن القاطع:**
-1. **الزوايا المتبادلة داخلياً:** متطابقة (تكون على شكل Z).
-2. **الزوايا المتبادلة خارجياً:** متطابقة.
-3. **الزوايا المتناظرة:** متطابقة (تكون على شكل F).
-4. **الزوايا المتحالفة:** متكاملة (مجموعها 180°).`,
-          learningObjectives: [
-            'التعرف على المستقيمات المتوازية والمتخالفة والمستويات المتوازية.',
-            'تحديد أزواج الزوايا الناتجة عن مستقيمين وقاطع.'
-          ],
-          keyTakeaways: [
-            'المتبادلة داخلياً وخارجياً والمتناظرة متطابقة.',
-            'الزوايا المتحالفة مجموعها يساوي 180 درجة.'
-          ],
-          formulas: [
-            {
-              name: 'ميل المستقيم m',
-              formula: 'm = (y_2 - y_1) / (x_2 - x_1)',
-              explanation: 'حساب التغير الرأسي على التغير الأفقي بين نقطتين.'
-            }
-          ],
-          flashcards: [
-            {
-              id: 'fc-m4-1',
-              subjectId: 'math-1',
-              unitId: 'math-u2',
-              lessonId: 'math-u2-l1',
-              question: 'ما العلاقة بين الزاويتين المتحالفتين عند توازي المستقيمين؟',
-              answer: 'متكاملتان (مجموع قياسيهما يساوي 180°).',
-              tag: 'زوايا القاطع'
-            }
-          ],
-          questions: [
-            {
-              id: 'q-m2-l1-1',
-              subjectId: 'math-1',
-              unitId: 'math-u2',
-              lessonId: 'math-u2-l1',
-              question: 'إذا كان المستقيمان متوازيين وكان قياس إحدى الزاويتين المتحالفتين 110°، فإن قياس الزاوية الأخرى يساوي:',
-              type: 'mcq',
-              options: ['110°', '70°', '90°', '180°'],
-              correctAnswer: 1,
-              explanation: 'الزاويتان المتحالفتان متكاملتان (مجموعهما 180°)، إذن 180 - 110 = 70°.',
-              difficulty: 'easy'
-            },
-            {
-              id: 'q-extra-math-1-math-u2-i0ou-1',
-              subjectId: 'math-1',
-              unitId: 'math-u2',
-              lessonId: 'math-u2',
-              question: 'إذا قطع قاطع مستقيمين متوازيين، فإن أي زاويتين متبادلتين داخلياً تكونان:',
-              type: 'mcq',
-              options: ['متطابقتين', 'متكاملتين', 'متتامتين', 'متجاورتين'],
-              correctAnswer: 0,
-              explanation: 'الزوايا المتبادلة داخلياً (على شكل حرف Z) بين مستقيمين متوازيين وقاطع تكون متطابقة القياس.',
-              difficulty: 'easy'
-            },
-            {
-              id: 'q-extra-math-1-math-u2-i0ou-2',
-              subjectId: 'math-1',
-              unitId: 'math-u2',
-              lessonId: 'math-u2',
-              question: 'إذا كانت إحدى الزاويتين المتحالفتين قياسها 70°، فإن قياس الزاوية الأخرى المتحالفة معها يساوي:',
-              type: 'mcq',
-              options: ['110°', '70°', '90°', '180°'],
-              correctAnswer: 0,
-              explanation: 'الزاويتان المتحالفتان متكاملتان (مجموعهما 180°)، لذا 180° - 70° = 110°.',
-              difficulty: 'medium'
-            },
-            {
-              id: 'q-extra-math-1-math-u2-i0ou-3',
-              subjectId: 'math-1',
-              unitId: 'math-u2',
-              lessonId: 'math-u2',
-              question: 'المستقيمان المتوازيان يكون لهما دائماً:',
-              type: 'mcq',
-              options: ['الميل نفسه', 'ميلان متعاكسان حاصل ضربهما -1', 'نقطة تقاطع واحدة', 'مجموع ميليهما صفر'],
-              correctAnswer: 0,
-              explanation: 'المستقيمان غير الرأسيين يكونان متوازيين إذا وفقط إذا كان لهما نفس الميل (m₁ = m₂).',
-              difficulty: 'easy'
-            },
-            {
-              id: 'q-bank-math-1-wj9-8',
-              subjectId: 'math-1',
-              unitId: 'u1',
-              lessonId: 'l1',
-              question: 'ميل المستقيم العمودي على مستقيم ميله (2/3) يساوي:',
-              type: 'mcq',
-              options: ['-3/2', '3/2', '-2/3', '2/3'],
-              correctAnswer: 0,
-              explanation: 'ميل المستقيم المتعامد هو المعكوس الجمعي والمقلوب الضربي (حاصل ضرب ميلهما = -1): -(3/2).',
-              difficulty: 'medium'
-            }
-          ]
-        },
-        {
-          id: 'math-u2-l2',
-          subjectId: 'math-1',
-          unitId: 'math-u2',
-          title: 'الزوايا والمستقيمات المتوازية',
-          titleEn: 'Angles and Parallel Lines',
-          order: 2,
-          duration: '24 دقيقة',
-          videoUrl: 'https://www.youtube.com/watch?v=03bN6-b6_6k',
-          teacherName: 'أ. أحمد الفديد / عين دروس',
-          channelName: 'عين دروس',
-          videoStatus: 'verified',
-          verified: true,
-          concept: 'مسلمة الزاويتين المتناظرتين: إذا قطع قاطع مستقيمين متوازيين فإن كل زاويتين متناظرتين متطابقتان.',
-          summaryContent: `**نظريات المستقيمات المتوازية:**
-• نظرية الزاويتين المتبادلتين داخلياً: متطابقتان.
-• نظرية الزاويتين المتبادلتين خارجياً: متطابقتان.
-• نظرية الزاويتين المتحالفتين: متكاملتان.
-• نظرية القاطع العمودي: إذا كان مستقيم عمودياً على أحد مستقيمين متوازيين فإنه يكون عمودياً على الآخر.`,
-          learningObjectives: [
-            'استعمال نظريات المستقيمات المتوازية لحساب قياسات الزوايا المجهولة.',
-            'تطبيق البرهان الهندسي لإثبات تطابق الزوايا الناتجة عن التوازي.'
-          ],
-          keyTakeaways: [
-            'الرمز // يدل على التوازي والرمز ⊥ يدل على التعامد.',
-            'الزاويتان المتناظرتان تقعان في نفس الموقع النسبي للقاطع.'
-          ],
-          flashcards: [
-            {
-              id: 'fc-m2-l2-1',
-              subjectId: 'math-1',
-              unitId: 'math-u2',
-              lessonId: 'math-u2-l2',
-              question: 'إذا قطع قاطع مستقيمين متوازيين، فما قياس الزوايا المتبادلة داخلياً؟',
-              answer: 'متطابقة تماماً (لها نفس القياس).',
-              tag: 'التوازي'
-            }
-          ],
-          questions: [
-            {
-              id: 'q-m2-l2-1',
-              subjectId: 'math-1',
-              unitId: 'math-u2',
-              lessonId: 'math-u2-l2',
-              question: 'في الشكل المتوازي، إذا كان قياس إحدى الزوايا المتبادلة داخلياً 65°، فإن قياس الزاوية المناظرة لها بالتبادل الداخلي:',
-              type: 'mcq',
-              options: ['65°', '115°', '90°', '180°'],
-              correctAnswer: 0,
-              explanation: 'الزوايا المتبادلة داخلياً بين مستقيمين متوازيين متطابقة ولها نفس القياس 65°.',
-              difficulty: 'easy'
-            },
-            {
-              id: 'q-extra-math-1-math-u2-i0ou-1',
-              subjectId: 'math-1',
-              unitId: 'math-u2',
-              lessonId: 'math-u2',
-              question: 'التبرير الذي يستعمل حقائق وقواعد وتعاريف للوصول إلى نتائج منطقية يُسمى:',
-              type: 'mcq',
-              options: ['تبريراً استنتاجياً', 'تبريراً استقرائياً', 'تخميناً', 'مثالاً مضاداً'],
-              correctAnswer: 0,
-              explanation: 'التبرير الاستنتاجي يعتمد على القوانين والمبرهنات والحقائق الثابتة للانتقال من العام إلى الخاص.',
-              difficulty: 'easy'
-            },
-            {
-              id: 'q-extra-math-1-math-u2-i0ou-2',
-              subjectId: 'math-1',
-              unitId: 'math-u2',
-              lessonId: 'math-u2',
-              question: 'قانون الفصل المنطقي ينص على أنه إذا كانت العبارة الشرطية p → q صائبة، وكان الفرض p صائباً، فإن:',
-              type: 'mcq',
-              options: ['النتيجة q صائبة أيضاً', 'النتيجة q خاطئة', 'العبارة غير محددة', 'المعاكس صائب'],
-              correctAnswer: 0,
-              explanation: 'وفق قانون الفصل المنطقي (Law of Detachment)، ثبوت الفرض يقتضي حتماً ثبوت النتيجة.',
-              difficulty: 'medium'
-            },
-            {
-              id: 'q-bank-math-1-wj9-9',
-              subjectId: 'math-1',
-              unitId: 'u1',
-              lessonId: 'l1',
-              question: 'حالة تطابق المثلثات التي تعتمد على زاويتين والضلع المحصور بينهما تُرمز بـ:',
-              type: 'mcq',
-              options: ['ASA', 'AAS', 'SAS', 'SSS'],
-              correctAnswer: 0,
-              explanation: 'رمز ASA يعني (Angle-Side-Angle) أي زاويتان والضلع الواصل بين رأسيهما.',
-              difficulty: 'easy'
-            }
-          ]
-        },
-        {
-          id: 'math-u2-l3',
-          subjectId: 'math-1',
-          unitId: 'math-u2',
-          title: 'ميل المستقيم والمستقيمات المتوازية والمتعامدة',
-          titleEn: 'Slope of Lines',
-          order: 3,
-          duration: '26 دقيقة',
-          videoUrl: 'https://www.youtube.com/watch?v=34wK9H7H7g8',
-          teacherName: 'أ. أحمد الفديد / عين دروس',
-          channelName: 'عين دروس',
-          videoStatus: 'verified',
-          verified: true,
-          concept: 'ميل المستقيم هو نسبة التغير الرأسي إلى التغير الأفقي. والمستقيمان المتوازيان لهما نفس الميل.',
-          summaryContent: `**قواعد ميل المستقيم:**
-1. **الميل:** m = (y2 - y1) / (x2 - x1)
-2. **المستقيمان المتوازيان:** لهما نفس الميل تماماً (m1 = m2).
-3. **المستقيمان المتعامدان:** حاصل ضرب ميليهما يساوي -1 (أي أن ميل أحدهما هو المعكوس المقلوب للآخر m1 × m2 = -1).
-4. **المستقيم الأفقي:** ميله يساوي 0.
-5. **المستقيم الرأسي:** ميله غير معرف.`,
-          learningObjectives: [
-            'إيجاد ميل المستقيم بمعلومية إحداثيات نقطتين يمر بهما.',
-            'تحديد ما إذا كان مستقيمان متوازيين أو متعامدين من خلال ميليهما.'
-          ],
-          keyTakeaways: [
-            'ميل المستقيم الأفقي صفر، وميل المستقيم الرأسي غير معرف.',
-            'إذا كان ميل مستقيم هو 2/3 فإن ميل المستقيم العمودي عليه هو -3/2.'
-          ],
-          flashcards: [
-            {
-              id: 'fc-m2-l3-1',
-              subjectId: 'math-1',
-              unitId: 'math-u2',
-              lessonId: 'math-u2-l3',
-              question: 'ما هو ميل المستقيم الرأسي؟',
-              answer: 'غير معرف لأن المقام (التغير الأفقي x2 - x1) يساوي صفراً.',
-              tag: 'ميل المستقيم'
-            }
-          ],
-          questions: [
-            {
-              id: 'q-m2-l3-1',
-              subjectId: 'math-1',
-              unitId: 'math-u2',
-              lessonId: 'math-u2-l3',
-              question: 'إذا كان ميل مستقيم يساوي 4، فإن ميل المستقيم العمودي عليه يساوي:',
-              type: 'mcq',
-              options: ['-1/4', '4', '-4', '1/4'],
-              correctAnswer: 0,
-              explanation: 'ميل المستقيم المتعامد هو المعكوس المقلوب: مقلوب 4 هو 1/4 ومعكوس إشارته هو -1/4.',
-              difficulty: 'medium'
-            },
-            {
-              id: 'q-extra-math-1-math-u2-i0ou-1',
-              subjectId: 'math-1',
-              unitId: 'math-u2',
-              lessonId: 'math-u2',
-              question: 'إذا قطع قاطع مستقيمين متوازيين، فإن أي زاويتين متبادلتين داخلياً تكونان:',
-              type: 'mcq',
-              options: ['متطابقتين', 'متكاملتين', 'متتامتين', 'متجاورتين'],
-              correctAnswer: 0,
-              explanation: 'الزوايا المتبادلة داخلياً (على شكل حرف Z) بين مستقيمين متوازيين وقاطع تكون متطابقة القياس.',
-              difficulty: 'easy'
-            },
-            {
-              id: 'q-extra-math-1-math-u2-i0ou-2',
-              subjectId: 'math-1',
-              unitId: 'math-u2',
-              lessonId: 'math-u2',
-              question: 'إذا كانت إحدى الزاويتين المتحالفتين قياسها 70°، فإن قياس الزاوية الأخرى المتحالفة معها يساوي:',
-              type: 'mcq',
-              options: ['110°', '70°', '90°', '180°'],
-              correctAnswer: 0,
-              explanation: 'الزاويتان المتحالفتان متكاملتان (مجموعهما 180°)، لذا 180° - 70° = 110°.',
-              difficulty: 'medium'
-            },
-            {
-              id: 'q-extra-math-1-math-u2-i0ou-3',
-              subjectId: 'math-1',
-              unitId: 'math-u2',
-              lessonId: 'math-u2',
-              question: 'المستقيمان المتوازيان يكون لهما دائماً:',
-              type: 'mcq',
-              options: ['الميل نفسه', 'ميلان متعاكسان حاصل ضربهما -1', 'نقطة تقاطع واحدة', 'مجموع ميليهما صفر'],
-              correctAnswer: 0,
-              explanation: 'المستقيمان غير الرأسيين يكونان متوازيين إذا وفقط إذا كان لهما نفس الميل (m₁ = m₂).',
-              difficulty: 'easy'
-            },
-            {
-              id: 'q-bank-math-1-wj9-10',
-              subjectId: 'math-1',
-              unitId: 'u1',
-              lessonId: 'l1',
-              question: 'إذا كانت العبارة الشرطية p → q صائبة، وكان الفرض p صائباً، فإن q تكون صائبة وفق قانون:',
-              type: 'mcq',
-              options: ['الفصل المنطقي', 'القياس المنطقي', 'المعاكس الإيجابي', 'التبرير الاستقرائي'],
-              correctAnswer: 0,
-              explanation: 'قانون الفصل المنطقي (Law of Detachment) ينص على أن صدق الفرض يتبعه صدق النتيجة حتماً.',
-              difficulty: 'easy'
-            }
-          ]
-        },
-        {
-          id: 'math-u2-l4',
-          subjectId: 'math-1',
-          unitId: 'math-u2',
-          title: 'معادلة المستقيم',
-          titleEn: 'Equations of Lines',
-          order: 4,
-          duration: '22 دقيقة',
-          videoUrl: 'https://www.youtube.com/watch?v=436xQOhxAsc',
-          teacherName: 'أ. أحمد الفديد / عين دروس',
-          channelName: 'عين دروس',
-          videoStatus: 'verified',
-          verified: true,
-          concept: 'تكتب معادلة المستقيم بصيغة الميل والمقطع y = mx + b أو بصيغة الميل ونقطة y - y1 = m(x - x1).',
-          summaryContent: `**صيغ معادلة المستقيم:**
-1. **صيغة الميل والمقطع:** y = mx + b (حيث m الميل و b المقطع الصادي).
-2. **صيغة الميل ونقطة:** y - y1 = m(x - x1) (حيث (x1, y1) نقطة يمر بها المستقيم).
-3. **معادلة المستقيم الأفقي:** y = b
-4. **معادلة المستقيم الرأسي:** x = a`,
-          learningObjectives: [
-            'كتابة معادلة مستقيم بصيغة الميل والمقطع وبصيغة الميل ونقطة.',
-            'تمثيل معادلات المستقيمات بيانياً في المستوى الإحداثي.'
-          ],
-          keyTakeaways: [
-            'b في معادلة الميل والمقطع تمثل نقطة تقاطع المستقيم مع محور y.',
-            'معادلة المحور x هي y = 0، ومعادلة المحور y هي x = 0.'
-          ],
-          flashcards: [
-            {
-              id: 'fc-m2-l4-1',
-              subjectId: 'math-1',
-              unitId: 'math-u2',
-              lessonId: 'math-u2-l4',
-              question: 'ما هي صيغة الميل والمقطع لمعادلة المستقيم؟',
-              answer: 'y = mx + b حيث m هو الميل و b هو المقطع من المحور الصادي.',
-              tag: 'معادلة المستقيم'
-            }
-          ],
-          questions: [
-            {
-              id: 'q-m2-l4-1',
-              subjectId: 'math-1',
-              unitId: 'math-u2',
-              lessonId: 'math-u2-l4',
-              question: 'معادلة المستقيم الذي ميله 3 ومقطعه الصادي -2 هي:',
-              type: 'mcq',
-              options: ['y = 3x - 2', 'y = -2x + 3', 'y = 3x + 2', 'y = x - 2'],
-              correctAnswer: 0,
-              explanation: 'بالتعويض في صيغة الميل والمقطع y = mx + b نجد y = 3x - 2.',
-              difficulty: 'easy'
-            },
-            {
-              id: 'q-extra-math-1-math-u2-i0ou-1',
-              subjectId: 'math-1',
-              unitId: 'math-u2',
-              lessonId: 'math-u2',
-              question: 'إذا قطع قاطع مستقيمين متوازيين، فإن أي زاويتين متبادلتين داخلياً تكونان:',
-              type: 'mcq',
-              options: ['متطابقتين', 'متكاملتين', 'متتامتين', 'متجاورتين'],
-              correctAnswer: 0,
-              explanation: 'الزوايا المتبادلة داخلياً (على شكل حرف Z) بين مستقيمين متوازيين وقاطع تكون متطابقة القياس.',
-              difficulty: 'easy'
-            },
-            {
-              id: 'q-extra-math-1-math-u2-i0ou-2',
-              subjectId: 'math-1',
-              unitId: 'math-u2',
-              lessonId: 'math-u2',
-              question: 'إذا كانت إحدى الزاويتين المتحالفتين قياسها 70°، فإن قياس الزاوية الأخرى المتحالفة معها يساوي:',
-              type: 'mcq',
-              options: ['110°', '70°', '90°', '180°'],
-              correctAnswer: 0,
-              explanation: 'الزاويتان المتحالفتان متكاملتان (مجموعهما 180°)، لذا 180° - 70° = 110°.',
-              difficulty: 'medium'
-            },
-            {
-              id: 'q-extra-math-1-math-u2-i0ou-3',
-              subjectId: 'math-1',
-              unitId: 'math-u2',
-              lessonId: 'math-u2',
-              question: 'المستقيمان المتوازيان يكون لهما دائماً:',
-              type: 'mcq',
-              options: ['الميل نفسه', 'ميلان متعاكسان حاصل ضربهما -1', 'نقطة تقاطع واحدة', 'مجموع ميليهما صفر'],
-              correctAnswer: 0,
-              explanation: 'المستقيمان غير الرأسيين يكونان متوازيين إذا وفقط إذا كان لهما نفس الميل (m₁ = m₂).',
-              difficulty: 'easy'
-            },
-            {
-              id: 'q-bank-math-1-wj9-11',
-              subjectId: 'math-1',
-              unitId: 'u1',
-              lessonId: 'l1',
-              question: 'ميل المستقيم العمودي على مستقيم ميله (2/3) يساوي:',
-              type: 'mcq',
-              options: ['-3/2', '3/2', '-2/3', '2/3'],
-              correctAnswer: 0,
-              explanation: 'ميل المستقيم المتعامد هو المعكوس الجمعي والمقلوب الضربي (حاصل ضرب ميلهما = -1): -(3/2).',
-              difficulty: 'medium'
-            }
-          ]
-        },
-        {
-          id: 'math-u2-l5',
-          subjectId: 'math-1',
-          unitId: 'math-u2',
-          title: 'إثبات توازي مستقيمين والبعد بين نقطة ومستقيم',
-          titleEn: 'Proving Lines Parallel and Distance',
-          order: 5,
-          duration: '23 دقيقة',
-          videoUrl: 'https://www.youtube.com/watch?v=PrMynWNxIQg',
-          teacherName: 'أ. أحمد الفديد / عين دروس',
-          channelName: 'عين دروس',
-          videoStatus: 'verified',
-          verified: true,
-          concept: 'عكس مسلمة الزوايا المتناظرة ونظرية التبادل تثبت توازي مستقيمين. والبعد دائماً هو طول القطعة العمودية.',
-          summaryContent: `**إثبات التوازي:**
-إذا قطع قاطع مستقيمين في مستوى ونتجت زاويتان متناظرتان متطابقتان، فإن المستقيمين متوازيان.
-**البعد بين نقطة ومستقيم:**
-البعد بين نقطة ومستقيم هو طول القطعة المستقيمة العمودية النازلة من تلك النقطة إلى المستقيم.`,
-          learningObjectives: [
-            'إثبات توازي مستقيمين باستخدام عكس نظريات الزوايا.',
-            'حساب البعد بين نقطة ومستقيم والبعد بين مستقيمين متوازيين.'
-          ],
-          keyTakeaways: [
-            'أقصر مسافة بين نقطة ومستقيم هي المسافة العمودية دائماً.'
-          ],
-          flashcards: [
-            {
-              id: 'fc-m2-l5-1',
-              subjectId: 'math-1',
-              unitId: 'math-u2',
-              lessonId: 'math-u2-l5',
-              question: 'كيف يعرف البعد بين نقطة ومستقيم؟',
-              answer: 'هو طول القطعة المستقيمة العمودية الواصلة بين النقطة والمستقيم.',
-              tag: 'البعد والمسافة'
-            }
-          ],
-          questions: [
-            {
-              id: 'q-m2-l5-1',
-              subjectId: 'math-1',
-              unitId: 'math-u2',
-              lessonId: 'math-u2-l5',
-              question: 'أقصر بعد بين نقطة ومستقيم يكون دائماً على طول الخط:',
-              type: 'mcq',
-              options: ['العمودي عليه', 'الموازي له', 'المائل بزاوية 45°', 'المماس له'],
-              correctAnswer: 0,
-              explanation: 'البعد الهندسي المعرف هو طول القطعة المستقيمة العمودية النازلة على المستقيم.',
-              difficulty: 'easy'
-            },
-            {
-              id: 'q-extra-math-1-math-u2-i0ou-1',
-              subjectId: 'math-1',
-              unitId: 'math-u2',
-              lessonId: 'math-u2',
-              question: 'إذا قطع قاطع مستقيمين متوازيين، فإن أي زاويتين متبادلتين داخلياً تكونان:',
-              type: 'mcq',
-              options: ['متطابقتين', 'متكاملتين', 'متتامتين', 'متجاورتين'],
-              correctAnswer: 0,
-              explanation: 'الزوايا المتبادلة داخلياً (على شكل حرف Z) بين مستقيمين متوازيين وقاطع تكون متطابقة القياس.',
-              difficulty: 'easy'
-            },
-            {
-              id: 'q-extra-math-1-math-u2-i0ou-2',
-              subjectId: 'math-1',
-              unitId: 'math-u2',
-              lessonId: 'math-u2',
-              question: 'إذا كانت إحدى الزاويتين المتحالفتين قياسها 70°، فإن قياس الزاوية الأخرى المتحالفة معها يساوي:',
-              type: 'mcq',
-              options: ['110°', '70°', '90°', '180°'],
-              correctAnswer: 0,
-              explanation: 'الزاويتان المتحالفتان متكاملتان (مجموعهما 180°)، لذا 180° - 70° = 110°.',
-              difficulty: 'medium'
-            },
-            {
-              id: 'q-extra-math-1-math-u2-i0ou-3',
-              subjectId: 'math-1',
-              unitId: 'math-u2',
-              lessonId: 'math-u2',
-              question: 'المستقيمان المتوازيان يكون لهما دائماً:',
-              type: 'mcq',
-              options: ['الميل نفسه', 'ميلان متعاكسان حاصل ضربهما -1', 'نقطة تقاطع واحدة', 'مجموع ميليهما صفر'],
-              correctAnswer: 0,
-              explanation: 'المستقيمان غير الرأسيين يكونان متوازيين إذا وفقط إذا كان لهما نفس الميل (m₁ = m₂).',
-              difficulty: 'easy'
-            },
-            {
-              id: 'q-bank-math-1-wj9-12',
-              subjectId: 'math-1',
-              unitId: 'u1',
-              lessonId: 'l1',
-              question: 'حالة تطابق المثلثات التي تعتمد على زاويتين والضلع المحصور بينهما تُرمز بـ:',
-              type: 'mcq',
-              options: ['ASA', 'AAS', 'SAS', 'SSS'],
-              correctAnswer: 0,
-              explanation: 'رمز ASA يعني (Angle-Side-Angle) أي زاويتان والضلع الواصل بين رأسيهما.',
-              difficulty: 'easy'
-            }
-          ]
-        }
-      ]
-    },
-    {
-      id: 'math-u3',
-      subjectId: 'math-1',
-      title: 'الوحدة الثالثة: المثلثات المتطابقة',
-      order: 3,
-      description: 'تصنيف المثلثات، زوايا المثلث، وحالات تطابق المثلثات (SSS, SAS, ASA, AAS).',
-      lessons: [
-        {
-          id: 'math-u3-l0',
-          subjectId: 'math-1',
-          unitId: 'math-u3',
-          title: 'تصنيف المثلثات وزوايا المثلث',
-          titleEn: 'Classifying Triangles and Angles of Triangles',
-          order: 1,
-          duration: '22 دقيقة',
-          videoUrl: 'https://www.youtube.com/watch?v=77c9p_kLiOQ',
-          teacherName: 'أ. أحمد الفديد / عين دروس',
-          channelName: 'عين دروس',
-          videoStatus: 'verified',
-          verified: true,
-          concept: 'تصنف المثلثات وفق زواياها وأضلاعها. ومجموع قياسات زوايا المثلث الداخلية يساوي 180° دائماً.',
-          summaryContent: `**تصنيف المثلثات وفق الزوايا:**
-1. حاد الزوايا (جميع زواياه أقل من 90°).
-2. منفرج الزاوية (إحدى زواياه أكبر من 90°).
-3. قائم الزاوية (إحدى زواياه تساوي 90° بالضبط).
+    geometryUnit(2, 'الفصل الثاني · التوازي والتعامد', 'القواطع والزوايا وإثبات التوازي والميل ومعادلات المستقيم والمسافة.', parallel, practice),
+    geometryUnit(3, 'الفصل الثالث · المثلثات المتطابقة', 'تصنيف المثلثات وزواياها وحالات التطابق والبرهان الإحداثي.', congruence, practice),
+    geometryUnit(4, 'الفصل الرابع · العلاقات في المثلث', 'المنصفات والمتوسطات والارتفاعات والمتباينات والبرهان غير المباشر.', relations, practice),
+];
 
-**تصنيف المثلثات وفق الأضلاع:**
-1. متطابق الأضلاع (أضلاعه الثلاثة متطابقة، وكل زاوية فيه تساوي 60°).
-2. متطابق الضلعين (ضلعان متطابقان على الأقل).
-3. مختلف الأضلاع (لا توجد أضلاع متطابقة).
-
-**نظرية الزاوية الخارجية:**
-قياس أي زاوية خارجية للمثلث يساوي مجموع قياسي الزاويتين الداخليتين البعيدتين عنها.`,
-          learningObjectives: [
-            'تصنيف المثلثات وفق قياسات زواياها وأطوال أضلاعها.',
-            'تطبيق نظرية مجموع زوايا المثلث (180°).',
-            'حساب قياس الزاوية الخارجية للمثلث.'
-          ],
-          keyTakeaways: [
-            'المثلث متطابق الأضلاع يكون دائماً متطابق الزوايا وكل منها 60°.',
-            'قياس الزاوية الخارجية = مجموع الزاويتين الداخليتين البعيدتين.'
-          ],
-          flashcards: [
-            {
-              id: 'fc-m3-0a',
-              subjectId: 'math-1',
-              unitId: 'math-u3',
-              lessonId: 'math-u3-l0',
-              question: 'كم يساوي مجموع زوايا أي مثلث داخلية؟',
-              answer: '180 درجة دائماً.',
-              tag: 'زوايا المثلث'
-            }
-          ],
-          questions: [
-            {
-              id: 'q-m3-l0-1',
-              subjectId: 'math-1',
-              unitId: 'math-u3',
-              lessonId: 'math-u3-l0',
-              question: 'مثلث قياس زاويتين فيه 50° و 70°، فما قياس الزاوية الثالثة؟',
-              type: 'mcq',
-              options: ['60°', '80°', '50°', '90°'],
-              correctAnswer: 0,
-              explanation: 'مجموع زوايا المثلث 180°: 180 - (50 + 70) = 180 - 120 = 60°.',
-              difficulty: 'easy'
-            },
-            {
-              id: 'q-extra-math-1-math-u3-i0ou-1',
-              subjectId: 'math-1',
-              unitId: 'math-u3',
-              lessonId: 'math-u3',
-              question: 'مجموع قياسات الزوايا الداخلية لأي مثلث يساوي دائماً:',
-              type: 'mcq',
-              options: ['180°', '360°', '90°', '270°'],
-              correctAnswer: 0,
-              explanation: 'تنص نظرية مجموع زوايا المثلث على أن مجموع زواياه الثلاث يساوي 180 درجة.',
-              difficulty: 'easy'
-            },
-            {
-              id: 'q-extra-math-1-math-u3-i0ou-2',
-              subjectId: 'math-1',
-              unitId: 'math-u3',
-              lessonId: 'math-u3',
-              question: 'يتطابق مثلثان إذا تطابقت ثلاثة أضلاع في الأول مع نظائرها في الآخر وفق حالة التطابق:',
-              type: 'mcq',
-              options: ['SSS', 'SAS', 'ASA', 'AAS'],
-              correctAnswer: 0,
-              explanation: 'حالة SSS ترمز إلى (Side-Side-Side) أي تطابق الأضلاع الثلاثة المتناظرة.',
-              difficulty: 'easy'
-            },
-            {
-              id: 'q-extra-math-1-math-u3-i0ou-3',
-              subjectId: 'math-1',
-              unitId: 'math-u3',
-              lessonId: 'math-u3',
-              question: 'قياس الزاوية الخارجية للمثلث يساوي دائماً:',
-              type: 'mcq',
-              options: ['مجموع قياسي الزاويتين الداخليتين البعيدتين عنها', '180°', 'نصف قياس الزاوية المجاورة لها', '90°'],
-              correctAnswer: 0,
-              explanation: 'نظرية الزاوية الخارجية تنص على أن قياس الزاوية الخارجية يساوي مجموع قياسي الزاويتين الداخليتين غير المجاورة لها.',
-              difficulty: 'medium'
-            },
-            {
-              id: 'q-bank-math-1-wj9-13',
-              subjectId: 'math-1',
-              unitId: 'u1',
-              lessonId: 'l1',
-              question: 'إذا كانت العبارة الشرطية p → q صائبة، وكان الفرض p صائباً، فإن q تكون صائبة وفق قانون:',
-              type: 'mcq',
-              options: ['الفصل المنطقي', 'القياس المنطقي', 'المعاكس الإيجابي', 'التبرير الاستقرائي'],
-              correctAnswer: 0,
-              explanation: 'قانون الفصل المنطقي (Law of Detachment) ينص على أن صدق الفرض يتبعه صدق النتيجة حتماً.',
-              difficulty: 'easy'
-            }
-          ]
-        },
-        {
-          id: 'math-u3-l1',
-          subjectId: 'math-1',
-          unitId: 'math-u3',
-          title: 'حالات تطابق المثلثات',
-          titleEn: 'Congruence of Triangles',
-          order: 2,
-          duration: '30 دقيقة',
-          videoUrl: 'https://www.youtube.com/watch?v=77c9p_kLiOQ',
-          teacherName: 'أ. أحمد الفديد / عين دروس',
-          channelName: 'عين دروس',
-          videoStatus: 'verified',
-          verified: true,
-          concept: 'يتطابق مثلثان إذا تطابقت أضلاعهما وزواياهما المتناظرة بالكامل أو باستخدام إحدى مسلمات التطابق.',
-          summaryContent: `**مسلمات ونظريات تطابق المثلثات:**
-1. **SSS:** ثلاثة أضلاع متطابقة.
-2. **SAS:** ضلعان والزاوية المحصورة بينهما.
-3. **ASA:** زاويتان والضلع المحصور بينهما.
-4. **AAS:** زاويتان وضلع غير محصور.`,
-          learningObjectives: [
-            'التعرف على الأجزاء المتناظرة في المثلثات المتطابقة وكتابة عبارة التطابق.',
-            'استعمال حالات SSS, SAS, ASA, AAS لإثبات تطابق المثلثات.'
-          ],
-          keyTakeaways: [
-            'الزاوية المحصورة في SAS يجب أن تكون بين الضلعين المتطابقين مباشرة.',
-            'مجموع قياسات زوايا المثلث الداخلية يساوي دائماً 180°.'
-          ],
-          flashcards: [
-            {
-              id: 'fc-m5-1',
-              subjectId: 'math-1',
-              unitId: 'math-u3',
-              lessonId: 'math-u3-l1',
-              question: 'ماذا تعني مسلمة التطابق SAS؟',
-              answer: 'تطابق ضلعين والزاوية المحصورة بينهما في المثلث الأول مع نظائرها في المثلث الثاني.',
-              tag: 'مسلمات التطابق'
-            }
-          ],
-          questions: [
-            {
-              id: 'q-m3-l1-1',
-              subjectId: 'math-1',
-              unitId: 'math-u3',
-              lessonId: 'math-u3-l1',
-              question: 'إذا تطابقت أضلاع مثلث مع أضلاع مثلث آخر نظيرة لها، فإن المثلثين متطابقان بحسب مسلمة:',
-              type: 'mcq',
-              options: ['SAS', 'SSS', 'ASA', 'AAS'],
-              correctAnswer: 1,
-              explanation: 'تطابق ثلاثة أضلاع يمثل المسلمة SSS (Side-Side-Side).',
-              difficulty: 'easy'
-            },
-            {
-              id: 'q-extra-math-1-math-u3-i0ou-1',
-              subjectId: 'math-1',
-              unitId: 'math-u3',
-              lessonId: 'math-u3',
-              question: 'مجموع قياسات الزوايا الداخلية لأي مثلث يساوي دائماً:',
-              type: 'mcq',
-              options: ['180°', '360°', '90°', '270°'],
-              correctAnswer: 0,
-              explanation: 'تنص نظرية مجموع زوايا المثلث على أن مجموع زواياه الثلاث يساوي 180 درجة.',
-              difficulty: 'easy'
-            },
-            {
-              id: 'q-extra-math-1-math-u3-i0ou-2',
-              subjectId: 'math-1',
-              unitId: 'math-u3',
-              lessonId: 'math-u3',
-              question: 'يتطابق مثلثان إذا تطابقت ثلاثة أضلاع في الأول مع نظائرها في الآخر وفق حالة التطابق:',
-              type: 'mcq',
-              options: ['SSS', 'SAS', 'ASA', 'AAS'],
-              correctAnswer: 0,
-              explanation: 'حالة SSS ترمز إلى (Side-Side-Side) أي تطابق الأضلاع الثلاثة المتناظرة.',
-              difficulty: 'easy'
-            },
-            {
-              id: 'q-extra-math-1-math-u3-i0ou-3',
-              subjectId: 'math-1',
-              unitId: 'math-u3',
-              lessonId: 'math-u3',
-              question: 'قياس الزاوية الخارجية للمثلث يساوي دائماً:',
-              type: 'mcq',
-              options: ['مجموع قياسي الزاويتين الداخليتين البعيدتين عنها', '180°', 'نصف قياس الزاوية المجاورة لها', '90°'],
-              correctAnswer: 0,
-              explanation: 'نظرية الزاوية الخارجية تنص على أن قياس الزاوية الخارجية يساوي مجموع قياسي الزاويتين الداخليتين غير المجاورة لها.',
-              difficulty: 'medium'
-            },
-            {
-              id: 'q-bank-math-1-wj9-14',
-              subjectId: 'math-1',
-              unitId: 'u1',
-              lessonId: 'l1',
-              question: 'ميل المستقيم العمودي على مستقيم ميله (2/3) يساوي:',
-              type: 'mcq',
-              options: ['-3/2', '3/2', '-2/3', '2/3'],
-              correctAnswer: 0,
-              explanation: 'ميل المستقيم المتعامد هو المعكوس الجمعي والمقلوب الضربي (حاصل ضرب ميلهما = -1): -(3/2).',
-              difficulty: 'medium'
-            }
-          ]
-        },
-        {
-          id: 'math-u3-l2',
-          subjectId: 'math-1',
-          unitId: 'math-u3',
-          title: 'المثلثات متطابقة الضلعين والبرهان الإحداثي',
-          titleEn: 'Isosceles Triangles and Coordinate Proof',
-          order: 3,
-          duration: '25 دقيقة',
-          videoUrl: 'https://www.youtube.com/watch?v=KrZFCBUGKvk',
-          teacherName: 'أ. أحمد الفديد / عين دروس',
-          channelName: 'عين دروس',
-          videoStatus: 'verified',
-          verified: true,
-          concept: 'في المثلث متطابق الضلعين، تكون زاويتا القاعدة متطابقتين دائماً.',
-          summaryContent: `**نظرية المثلث متطابق الضلعين:**
-إذا تطابق ضلعان في مثلث فإن الزاويتين المقابلتين لهما (زاويتي القاعدة) متطابقتان.
-• **وعكس النظرية:** إذا تطابقت زاويتان في مثلث فإن الضلعين المقابلين لهما متطابقان.
-• **المثلث متطابق الأضلاع:** جميع زواياه متطابقة وكل منها قياسها 60°.`,
-          learningObjectives: [
-            'تطبيق خصائص المثلث متطابق الضلعين ومتطابق الأضلاع.',
-            'استعمال البرهان الإحداثي في المستوى لإثبات خصائص المثلثات.'
-          ],
-          keyTakeaways: [
-            'زاويتا القاعدة في المثلث متطابق الضلعين متطابقتان دائماً.'
-          ],
-          flashcards: [
-            {
-              id: 'fc-m3-2a',
-              subjectId: 'math-1',
-              unitId: 'math-u3',
-              lessonId: 'math-u3-l2',
-              question: 'ما العلاقة بين زاويتي القاعدة في المثلث متطابق الضلعين؟',
-              answer: 'متطابقتان ولهما نفس القياس.',
-              tag: 'مثلث متطابق الضلعين'
-            }
-          ],
-          questions: [
-            {
-              id: 'q-m3-l2-1',
-              subjectId: 'math-1',
-              unitId: 'math-u3',
-              lessonId: 'math-u3-l2',
-              question: 'في مثلث متطابق الضلعين، إذا كان قياس زاوية الرأس 40°، فما قياس كل من زاويتي القاعدة؟',
-              type: 'mcq',
-              options: ['70°', '40°', '80°', '60°'],
-              correctAnswer: 0,
-              explanation: 'مجموع زوايا المثلث 180°: 180 - 40 = 140°. وبما أن زاويتي القاعدة متساويتان: 140 / 2 = 70°.',
-              difficulty: 'medium'
-            },
-            {
-              id: 'q-extra-math-1-math-u3-i0ou-1',
-              subjectId: 'math-1',
-              unitId: 'math-u3',
-              lessonId: 'math-u3',
-              question: 'التبرير الذي يستعمل حقائق وقواعد وتعاريف للوصول إلى نتائج منطقية يُسمى:',
-              type: 'mcq',
-              options: ['تبريراً استنتاجياً', 'تبريراً استقرائياً', 'تخميناً', 'مثالاً مضاداً'],
-              correctAnswer: 0,
-              explanation: 'التبرير الاستنتاجي يعتمد على القوانين والمبرهنات والحقائق الثابتة للانتقال من العام إلى الخاص.',
-              difficulty: 'easy'
-            },
-            {
-              id: 'q-extra-math-1-math-u3-i0ou-2',
-              subjectId: 'math-1',
-              unitId: 'math-u3',
-              lessonId: 'math-u3',
-              question: 'قانون الفصل المنطقي ينص على أنه إذا كانت العبارة الشرطية p → q صائبة، وكان الفرض p صائباً، فإن:',
-              type: 'mcq',
-              options: ['النتيجة q صائبة أيضاً', 'النتيجة q خاطئة', 'العبارة غير محددة', 'المعاكس صائب'],
-              correctAnswer: 0,
-              explanation: 'وفق قانون الفصل المنطقي (Law of Detachment)، ثبوت الفرض يقتضي حتماً ثبوت النتيجة.',
-              difficulty: 'medium'
-            },
-            {
-              id: 'q-bank-math-1-wj9-15',
-              subjectId: 'math-1',
-              unitId: 'u1',
-              lessonId: 'l1',
-              question: 'حالة تطابق المثلثات التي تعتمد على زاويتين والضلع المحصور بينهما تُرمز بـ:',
-              type: 'mcq',
-              options: ['ASA', 'AAS', 'SAS', 'SSS'],
-              correctAnswer: 0,
-              explanation: 'رمز ASA يعني (Angle-Side-Angle) أي زاويتان والضلع الواصل بين رأسيهما.',
-              difficulty: 'easy'
-            }
-          ]
-        }
-      ]
-    },
-    {
-      id: 'math-u4',
-      subjectId: 'math-1',
-      title: 'الوحدة الرابعة: العلاقات في المثلث',
-      order: 4,
-      description: 'المنصفات والقطع المتوسطة، متباينات المثلث، ومتباينة ضلعين وزاوية.',
-      lessons: [
-        {
-          id: 'math-u4-l1',
-          subjectId: 'math-1',
-          unitId: 'math-u4',
-          title: 'المنصفات والقطع المتوسطة والارتفاعات في المثلث',
-          titleEn: 'Bisectors, Medians and Altitudes in Triangles',
-          order: 1,
-          duration: '26 دقيقة',
-          videoUrl: 'https://www.youtube.com/watch?v=EnuxVeoOurY',
-          teacherName: 'أ. أحمد الفديد / عين دروس',
-          channelName: 'عين دروس',
-          videoStatus: 'verified',
-          verified: true,
-          concept: 'تتقاطع الأعمدة المنصفة في مركز الدائرة الخارجية، والمنصفات في مركز الدائرة الداخلية، والقطع المتوسطة في مركز المثلث.',
-          summaryContent: `**نقاط التلاقي في المثلث:**
-1. **مركز الدائرة الخارجية (Circumcenter):** نقطة تلاقي الأعمدة المنصفة لأضلاع المثلث، وتكون على أبعاد متساوية من رؤوسه.
-2. **مركز الدائرة الداخلية (Incenter):** نقطة تلاقي منصفات زوايا المثلث، وتكون على أبعاد متساوية من أضلاعه.
-3. **مركز المثلث (Centroid):** نقطة تلاقي القطع المتوسطة، وتقسم كل قطعة متوسطة بنسبة 2:1 من جهة الرأس.
-4. **ملتقى الارتفاعات (Orthocenter):** نقطة تلاقي الخطوط التي تحوي ارتفاعات المثلث.`,
-          learningObjectives: [
-            'التعرف على نقاط التلاقي الأربع في المثلث وخصائصها.',
-            'تطبيق نظرية مركز المثلث لحساب أطوال القطع المتوسطة.'
-          ],
-          keyTakeaways: [
-            'مركز المثلث يقسم القطعة المتوسطة بنسبة الثلثين من جهة الرأس والثلث من جهة القاعدة.'
-          ],
-          flashcards: [
-            {
-              id: 'fc-m4-1a',
-              subjectId: 'math-1',
-              unitId: 'math-u4',
-              lessonId: 'math-u4-l1',
-              question: 'ما هي النسبة التي يقسم بها مركز المثلث القطعة المتوسطة من جهة الرأس؟',
-              answer: 'بنسبة 2 : 1 (أي ثلثي الطول من الرأس وثلث الطول من القاعدة).',
-              tag: 'مراكز المثلث'
-            }
-          ],
-          questions: [
-            {
-              id: 'q-m4-l1-1',
-              subjectId: 'math-1',
-              unitId: 'math-u4',
-              lessonId: 'math-u4-l1',
-              question: 'إذا كان طول القطعة المتوسطة في مثلث يساوي 12 cm، فإن بعد مركز المثلث عن الرأس يساوي:',
-              type: 'mcq',
-              options: ['8 cm', '4 cm', '6 cm', '10 cm'],
-              correctAnswer: 0,
-              explanation: 'البعد عن الرأس = 2/3 × 12 = 8 cm.',
-              difficulty: 'easy'
-            },
-            {
-              id: 'q-extra-math-1-math-u4-i0ou-1',
-              subjectId: 'math-1',
-              unitId: 'math-u4',
-              lessonId: 'math-u4',
-              question: 'إذا قطع قاطع مستقيمين متوازيين، فإن أي زاويتين متبادلتين داخلياً تكونان:',
-              type: 'mcq',
-              options: ['متطابقتين', 'متكاملتين', 'متتامتين', 'متجاورتين'],
-              correctAnswer: 0,
-              explanation: 'الزوايا المتبادلة داخلياً (على شكل حرف Z) بين مستقيمين متوازيين وقاطع تكون متطابقة القياس.',
-              difficulty: 'easy'
-            },
-            {
-              id: 'q-extra-math-1-math-u4-i0ou-2',
-              subjectId: 'math-1',
-              unitId: 'math-u4',
-              lessonId: 'math-u4',
-              question: 'إذا كانت إحدى الزاويتين المتحالفتين قياسها 70°، فإن قياس الزاوية الأخرى المتحالفة معها يساوي:',
-              type: 'mcq',
-              options: ['110°', '70°', '90°', '180°'],
-              correctAnswer: 0,
-              explanation: 'الزاويتان المتحالفتان متكاملتان (مجموعهما 180°)، لذا 180° - 70° = 110°.',
-              difficulty: 'medium'
-            },
-            {
-              id: 'q-extra-math-1-math-u4-i0ou-3',
-              subjectId: 'math-1',
-              unitId: 'math-u4',
-              lessonId: 'math-u4',
-              question: 'المستقيمان المتوازيان يكون لهما دائماً:',
-              type: 'mcq',
-              options: ['الميل نفسه', 'ميلان متعاكسان حاصل ضربهما -1', 'نقطة تقاطع واحدة', 'مجموع ميليهما صفر'],
-              correctAnswer: 0,
-              explanation: 'المستقيمان غير الرأسيين يكونان متوازيين إذا وفقط إذا كان لهما نفس الميل (m₁ = m₂).',
-              difficulty: 'easy'
-            },
-            {
-              id: 'q-bank-math-1-wj9-16',
-              subjectId: 'math-1',
-              unitId: 'u1',
-              lessonId: 'l1',
-              question: 'إذا كانت العبارة الشرطية p → q صائبة، وكان الفرض p صائباً، فإن q تكون صائبة وفق قانون:',
-              type: 'mcq',
-              options: ['الفصل المنطقي', 'القياس المنطقي', 'المعاكس الإيجابي', 'التبرير الاستقرائي'],
-              correctAnswer: 0,
-              explanation: 'قانون الفصل المنطقي (Law of Detachment) ينص على أن صدق الفرض يتبعه صدق النتيجة حتماً.',
-              difficulty: 'easy'
-            }
-          ]
-        },
-        {
-          id: 'math-u4-l2',
-          subjectId: 'math-1',
-          unitId: 'math-u4',
-          title: 'متباينة المثلث والمتباينات في المثلث',
-          titleEn: 'Triangle Inequality and Inequalities in One Triangle',
-          order: 2,
-          duration: '24 دقيقة',
-          videoUrl: 'https://www.youtube.com/watch?v=KrZFCBUGKvk',
-          teacherName: 'أ. أحمد الفديد / عين دروس',
-          channelName: 'عين دروس',
-          videoStatus: 'verified',
-          verified: true,
-          concept: 'مجموع طولي أي ضلعين في مثلث أكبر دائماً من طول الضلع الثالث. والضلع الأطول يقابل الزاوية الكبرى.',
-          summaryContent: `**نظرية متباينة المثلث:**
-مجموع طولي أي ضلعين في مثلث أكبر تماماً من طول الضلع الثالث:
-a + b > c
-a + c > b
-b + c > a
-
-**العلاقة بين أطوال الأضلاع وقياسات الزوايا:**
-• إذا كان أحد أضلاع المثلث أطول من ضلع آخر، فإن قياس الزاوية المقابلة له أكبر من قياس الزاوية المقابلة للضلع الآخر.
-• أقصر مسافة من نقطة إلى مستقيم هي القطعة العمودية.`,
-          learningObjectives: [
-            'التحقق من إمكانية تشكيل مثلث بمعلومية أطوال أضلاعه الثلاثة.',
-            'ترتيب زوايا وأضلاع المثلث تصاعدياً أو تنازلياً بناءً على قياساتها.'
-          ],
-          keyTakeaways: [
-            'لكي تشكل ثلاثة أطوال مثلثاً: يجب أن يكون مجموع أصغر ضلعين أكبر من الضلع الأكبر.'
-          ],
-          flashcards: [
-            {
-              id: 'fc-m4-2a',
-              subjectId: 'math-1',
-              unitId: 'math-u4',
-              lessonId: 'math-u4-l2',
-              question: 'هل يمكن للأطوال 3 cm, 4 cm, 8 cm أن تشكل مثلثاً؟',
-              answer: 'لا، لأن مجموع الضلعين الصغيرين 3 + 4 = 7 وهو أصغر من الضلع الثالث 8.',
-              tag: 'متباينة المثلث'
-            }
-          ],
-          questions: [
-            {
-              id: 'q-m4-l2-1',
-              subjectId: 'math-1',
-              unitId: 'math-u4',
-              lessonId: 'math-u4-l2',
-              question: 'أي من مجموعات الأطوال التالية يمكن أن تكون أطوال أضلاع مثلث؟',
-              type: 'mcq',
-              options: ['3 cm, 5 cm, 7 cm', '2 cm, 3 cm, 6 cm', '4 cm, 4 cm, 9 cm', '1 cm, 2 cm, 3 cm'],
-              correctAnswer: 0,
-              explanation: 'في الخيار (أ): 3 + 5 = 8 وهو أكبر من 7، لذلك تحقق نظرية متباينة المثلث.',
-              difficulty: 'easy'
-            },
-            {
-              id: 'q-extra-math-1-math-u4-i0ou-1',
-              subjectId: 'math-1',
-              unitId: 'math-u4',
-              lessonId: 'math-u4',
-              question: 'مجموع قياسات الزوايا الداخلية لأي مثلث يساوي دائماً:',
-              type: 'mcq',
-              options: ['180°', '360°', '90°', '270°'],
-              correctAnswer: 0,
-              explanation: 'تنص نظرية مجموع زوايا المثلث على أن مجموع زواياه الثلاث يساوي 180 درجة.',
-              difficulty: 'easy'
-            },
-            {
-              id: 'q-extra-math-1-math-u4-i0ou-2',
-              subjectId: 'math-1',
-              unitId: 'math-u4',
-              lessonId: 'math-u4',
-              question: 'يتطابق مثلثان إذا تطابقت ثلاثة أضلاع في الأول مع نظائرها في الآخر وفق حالة التطابق:',
-              type: 'mcq',
-              options: ['SSS', 'SAS', 'ASA', 'AAS'],
-              correctAnswer: 0,
-              explanation: 'حالة SSS ترمز إلى (Side-Side-Side) أي تطابق الأضلاع الثلاثة المتناظرة.',
-              difficulty: 'easy'
-            },
-            {
-              id: 'q-extra-math-1-math-u4-i0ou-3',
-              subjectId: 'math-1',
-              unitId: 'math-u4',
-              lessonId: 'math-u4',
-              question: 'قياس الزاوية الخارجية للمثلث يساوي دائماً:',
-              type: 'mcq',
-              options: ['مجموع قياسي الزاويتين الداخليتين البعيدتين عنها', '180°', 'نصف قياس الزاوية المجاورة لها', '90°'],
-              correctAnswer: 0,
-              explanation: 'نظرية الزاوية الخارجية تنص على أن قياس الزاوية الخارجية يساوي مجموع قياسي الزاويتين الداخليتين غير المجاورة لها.',
-              difficulty: 'medium'
-            },
-            {
-              id: 'q-bank-math-1-wj9-17',
-              subjectId: 'math-1',
-              unitId: 'u1',
-              lessonId: 'l1',
-              question: 'ميل المستقيم العمودي على مستقيم ميله (2/3) يساوي:',
-              type: 'mcq',
-              options: ['-3/2', '3/2', '-2/3', '2/3'],
-              correctAnswer: 0,
-              explanation: 'ميل المستقيم المتعامد هو المعكوس الجمعي والمقلوب الضربي (حاصل ضرب ميلهما = -1): -(3/2).',
-              difficulty: 'medium'
-            }
-          ]
-        }
-      ]
-    }
-  ]
+const lessons = units.flatMap(unit => unit.lessons);
+export const MATH_SUBJECT: Subject = {
+  id: 'math-1',
+  title: 'الرياضيات 1',
+  iconName: 'Calculator',
+  semester: 'الفصل الأول',
+  unitsCount: units.length,
+  lessonsCount: lessons.length,
+  questionsCount: lessons.reduce((count, lesson) => count + lesson.questions.length, 0),
+  description: 'التبرير والبرهان، التوازي والتعامد، المثلثات المتطابقة، والعلاقات في المثلث في منهج أول ثانوي مسارات.',
+  color: '#1A1A1A',
+  units,
 };
