@@ -11,7 +11,8 @@ export async function forwardComplaint(report: Complaint, destination: string) {
   const response = await fetch('https://formsubmit.co/ajax/' + encodeURIComponent(destination).replace('%40', '@'), {
     method: 'POST', keepalive: true,
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    signal: AbortSignal.timeout(45_000),
+    // The provider can take over a minute to acknowledge a valid submission.
+    signal: AbortSignal.timeout(120_000),
     body: JSON.stringify({
       _subject: 'إتقان | ' + report.topic,
       _url: location.origin + '/',
