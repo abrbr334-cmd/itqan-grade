@@ -3,7 +3,7 @@ import { Inbox, Mail } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import { forwardComplaint, type Complaint } from '../config/complaintMail';
 
-type Report = Complaint & { id: string; createdAt: number };
+type Report = Complaint & { id: string; createdAt: number; browserMailStatus?: 'accepted' | 'unconfirmed' };
 
 function SendCopy({ report, email }: { report: Report; email: string }) {
   const [state, setState] = useState('idle');
@@ -55,6 +55,19 @@ export function ComplaintInbox({ user }: { user: User }) {
       {reports.map(report => (
         <article key={report.id}>
           <h3>{report.topic} · {report.page}</h3>
+          {report.reference && (
+            <p>
+              <bdi>{report.reference}</bdi> · {report.browserMailStatus === 'accepted'
+                ? 'أبلغ المتصفح أن خدمة البريد قبلت الطلب'
+                : 'لا يوجد تأكيد من خدمة البريد'}
+              {' · '}
+              <a target="_blank" rel="noreferrer" className="underline"
+                href={'https://mail.google.com/mail/u/?authuser=' + encodeURIComponent(user.email!) +
+                  '#search/' + encodeURIComponent('in:anywhere from:submissions@formsubmit.co subject:"' + report.reference + '"')}>
+                ابحث في Gmail
+              </a>
+            </p>
+          )}
           <time>{new Date(report.createdAt).toLocaleString('ar-SA', {timeZone:'Asia/Riyadh'})}</time>
           <p dir="auto">{report.message}</p>
           {report.email && <p>بريد الرد <bdi>{report.email}</bdi></p>}

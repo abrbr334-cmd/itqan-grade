@@ -85,18 +85,23 @@ try {
   const submissions = [];
   const notifications = [];
   const referrers = [];
+  const receipts = [];
+  await page.route('**/api/complaints/notification', route => {
+   receipts.push(route.request().postDataJSON());
+   return route.fulfill({status:204});
+  });
   await page.route('https://formsubmit.co/ajax/**', async route => {
    if (route.request().method() === 'POST') {
     notifications.push(route.request().postDataJSON());
     referrers.push(await route.request().headerValue('referer'));
    }
-   return route.fulfill({headers: {'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Content-Type'},json:{success:'true'}});
+   return route.fulfill({headers: {'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Content-Type'},json:{success:width===1440?'true':'false'}});
   });
   await page.route('**/api/complaints', route => {
    submissions.push(route.request().postDataJSON());
    return submissions.length === 1
     ? route.fulfill({status:502,json:{error:'تعذّر الإرسال'}})
-    : route.fulfill({status:200,json:{status:'saved',formId:'a'.repeat(32)}});
+    : route.fulfill({status:200,json:{status:'saved',formId:'a'.repeat(32),receipt:'test-receipt',reference:'ITQ-FORMTEST01'}});
   });
   await page.getByRole('button',{name:'الشكاوى',exact:true}).click();
   await dialog.getByRole('combobox').selectOption({label:'مشكلة تقنية'});
@@ -108,7 +113,10 @@ try {
   assert.equal(await description.inputValue(),'المشكلة في عرض الصفحة');
   await submit.click();
   await dialog.getByText(/استلمنا شكواك/).waitFor();
-  await page.waitForTimeout(350);
+  await dialog.getByText('ITQ-FORMTEST01').waitFor();
+  for(let i=0; !receipts.length && i<50; i++) await page.waitForTimeout(50);
+  assert.deepEqual(receipts, [{receipt:'test-receipt',accepted:width===1440}]);
+  assert.equal(notifications[0]._subject,'إتقان | مشكلة تقنية | ITQ-FORMTEST01');
   assert.deepEqual(referrers, [base + '/']);
   assert.equal(notifications.length,1);
   assert.equal(notifications[0]['الصفحة'],'الرئيسية');

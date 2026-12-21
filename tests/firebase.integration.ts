@@ -198,6 +198,8 @@ test('private support inbox accepts guest complaints and requires the verified r
   const {adminServices} = await import('../server/admin');
   const email = 'inbox@example.test';
   const api = express();
+  const previousId = process.env.COMPLAINTS_PUBLIC_FORM_ID;
+  process.env.COMPLAINTS_PUBLIC_FORM_ID = 'b'.repeat(32);
   installComplaintRoutes(api, email);
   const server = api.listen(0,'127.0.0.1');
   try {
@@ -208,6 +210,14 @@ test('private support inbox accepts guest complaints and requires the verified r
     const submit = await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({page:'home',topic:'مشكلة تقنية',message:'مشكلة في عرض الصفحة'})});
     assert.equal(submit.status,201);
+    const {reference, receipt} = await submit.json();
+    assert.match(reference,/^ITQ-[A-Z0-9]{10}$/);
+    const notify = (key:string, accepted:boolean) => fetch(endpoint+'/notification', {
+      method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({receipt:key,accepted}),
+    });
+    assert.equal((await notify(reference,true)).status,400);
+    assert.equal((await notify(receipt,false)).status,204);
+    assert.equal((await notify(receipt,true)).status,400);
     const read = (id = '') => fetch(endpoint + '/inbox', {headers: {Authorization:'Bearer ' + id}});
     assert.equal((await read()).status,403);
     const signin = async (action: string, address: string) => {
@@ -226,10 +236,17 @@ test('private support inbox accepts guest complaints and requires the verified r
     const res = await read(verified.idToken);
     assert.equal(res.status,200);
     const {reports} = await res.json();
+    assert.equal(reports[0].reference,reference);
+    assert.equal(reports[0].browserMailStatus,'unconfirmed');
+    assert.equal(reports[0].receipt,undefined);
     assert.equal(reports[0].message,'مشكلة في عرض الصفحة');
     const path = 'support_complaints/' + reports[0].id;
     assert.equal((await request(path,'GET',undefined,false)).status,403);
     assert.equal((await request(path)).status,403);
     await adminServices().db.doc(path).delete();
-  } finally { server.close(); }
+  } finally {
+    server.close();
+    if (previousId) process.env.COMPLAINTS_PUBLIC_FORM_ID = previousId;
+    else delete process.env.COMPLAINTS_PUBLIC_FORM_ID;
+  }
 });

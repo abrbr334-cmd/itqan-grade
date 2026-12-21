@@ -1,4 +1,5 @@
 import express from 'express';
+import { randomUUID } from 'node:crypto';
 import { adminConfigured, adminServices, requestUser } from './admin';
 import type { Complaint } from '../src/config/complaintMail';
 import { complaintPages, complaintTopics } from '../src/config/complaints';
@@ -22,7 +23,10 @@ function complaints() {
 }
 
 async function saveComplaint(report: Complaint) {
-  await complaints().add({ ...report, createdAt: Date.now() });
+  const doc = complaints().doc();
+  const reference = 'ITQ-' + doc.id.slice(0, 10).toUpperCase();
+  await doc.create({ ...report, createdAt: Date.now(), reference });
+  return { reference, doc };
 }
 
 async function removeExpired() {
@@ -37,7 +41,7 @@ async function removeExpired() {
 export function installComplaintRoutes(
   app: express.Express,
   inbox = process.env.COMPLAINTS_EMAIL?.trim(),
-  save = saveComplaint,
+  save: (report: Complaint) => Promise<Awaited<ReturnType<typeof saveComplaint>> | void> = saveComplaint,
 ) {
   if (adminConfigured) {
     const clean = () => void removeExpired().catch(() => console.warn('Support retention cleanup unavailable'));
@@ -60,6 +64,25 @@ export function installComplaintRoutes(
       res.json({ reports: result.docs.slice(0,50).map(doc => ({...doc.data(), id:doc.id})), more: result.size > 50 });
     } catch {
       res.status(503).json({error:'تعذّر فتح الشكاوى حاليًا.'});
+    }
+  });
+
+  // A one-time receipt lets the submitting browser report the relay result.
+  // This is diagnostic only. It cannot prove delivery to the inbox.
+  const pending = new Map<string, Awaited<ReturnType<typeof saveComplaint>>['doc']>();
+  app.post('/api/complaints/notification', express.json({limit:'1kb'}), async (req, res) => {
+    const { receipt, accepted } = req.body ?? {};
+    const doc = pending.get(receipt);
+    if (!doc || typeof accepted !== 'boolean') {
+      res.sendStatus(400);
+      return;
+    }
+    pending.delete(receipt);
+    try {
+      await doc.update({ browserMailStatus: accepted ? 'accepted' : 'unconfirmed' });
+      res.sendStatus(204);
+    } catch {
+      res.sendStatus(503);
     }
   });
 
@@ -100,11 +123,20 @@ export function installComplaintRoutes(
     total++;
 
     try {
-      await save(report);
+      const saved = await save(report);
       // This optional, public ID is provided by FormSubmit after activation.
       // Never expose the destination email, even if misconfigured as an ID.
       const id = process.env.COMPLAINTS_PUBLIC_FORM_ID?.trim();
-      res.status(201).json({status:'saved', formId: id && /^[a-f0-9]{32}$/i.test(id) ? id : undefined});
+      const formId = id && /^[a-f0-9]{32}$/i.test(id) ? id : undefined;
+      let receipt: string | undefined;
+      if (saved && formId) {
+        const key = randomUUID();
+        pending.set(key, saved.doc);
+        setTimeout(() => pending.delete(key), 5 * 60_000).unref();
+        receipt = key;
+      }
+      res.set('Cache-Control','no-store');
+      res.status(201).json({status:'saved', formId, reference: saved ? saved.reference : undefined, receipt});
     } catch {
       res.status(503).json({error: 'تعذّر حفظ الشكوى. احتفظنا بالنص هنا لتعيد المحاولة.'});
     }

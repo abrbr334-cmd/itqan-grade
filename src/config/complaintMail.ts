@@ -3,6 +3,7 @@ export type Complaint = {
   topic: string;
   message: string;
   email: string;
+  reference?: string;
 };
 
 // FormSubmit's AJAX endpoint accepts the public form ID in place of an email.
@@ -16,9 +17,8 @@ export async function forwardComplaint(report: Complaint, destination: string) {
     // The provider can take over a minute to acknowledge a valid submission.
     signal: AbortSignal.timeout(120_000),
     body: JSON.stringify({
-      _subject: 'إتقان | ' + report.topic,
+      _subject: ['إتقان', report.topic, report.reference].filter(Boolean).join(' | '),
       _url: location.origin + '/',
-      _template: 'table',
       'الصفحة': report.page,
       'نوع الشكوى': report.topic,
       message: report.message,
@@ -28,4 +28,15 @@ export async function forwardComplaint(report: Complaint, destination: string) {
   if (!response.ok) return false;
   const data = await response.json();
   return data.success === true || data.success === 'true';
+}
+
+// Keep the support record even if the mail service is slow or unavailable.
+export async function notifySupport(report: Complaint, formId: string, receipt?: string) {
+  const accepted = await forwardComplaint(report, formId).catch(() => false);
+  if (!receipt) return;
+  await fetch('/api/complaints/notification', {
+    method: 'POST', keepalive: true,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ receipt, accepted }),
+  }).catch(() => {});
 }

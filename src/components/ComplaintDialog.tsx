@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { CheckCircle2, Loader2, MessageSquareWarning, Send, X } from 'lucide-react';
 import { complaintPages, complaintTopics } from '../config/complaints';
 
-import { forwardComplaint } from '../config/complaintMail';
+import { notifySupport } from '../config/complaintMail';
 
 export function ComplaintDialog({ dialogRef, page }: {
   dialogRef: React.RefObject<HTMLDialogElement | null>;
@@ -10,6 +10,7 @@ export function ComplaintDialog({ dialogRef, page }: {
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [reference, setReference] = useState('');
   const [saved, setSaved] = useState(false);
   const [message, setMessage] = useState('');
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -41,8 +42,9 @@ export function ComplaintDialog({ dialogRef, page }: {
       }
       // Storage succeeds independently of a blocked or interrupted email notification.
       if (data.formId) {
-        void forwardComplaint({...report, page: complaintPages[page]}, data.formId).catch(() => {});
+        void notifySupport({ ...report, reference: data.reference, page: complaintPages[page] }, data.formId, data.receipt);
       }
+      setReference(data.reference || '');
       setSaved(true);
       setMessage('');
     } catch {
@@ -63,6 +65,7 @@ export function ComplaintDialog({ dialogRef, page }: {
         <section className="complaint-result" role="status">
           <CheckCircle2 size={40} />
           <h3>شكرًا لك، استلمنا شكواك.</h3>
+          {reference && <p>رقم الشكوى <strong><bdi>{reference}</bdi></strong></p>}
           <p>حُفظت في صندوق شكاوى إتقان لمراجعتها.</p>
           <button className="btn-dark" onClick={() => dialogRef.current?.close()}>تم</button>
         </section>
