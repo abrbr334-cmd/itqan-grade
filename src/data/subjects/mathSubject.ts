@@ -1,4 +1,11 @@
 import { Subject } from '../../types';
+import { chapterLesson, math } from './reasoning/lesson';
+import { induction } from './reasoning/induction';
+import { logic, conditional } from './reasoning/logic';
+import { deduction, axioms } from './reasoning/proofs';
+import { algebra } from './reasoning/algebra';
+import { segments } from './reasoning/segments';
+import { angles } from './reasoning/angles';
 
 export const MATH_SUBJECT: Subject = {
   id: 'math-1',
@@ -6,19 +13,20 @@ export const MATH_SUBJECT: Subject = {
   iconName: 'Calculator',
   semester: 'الفصل الأول',
   unitsCount: 4,
-  lessonsCount: 27,
-  questionsCount: 76,
+  lessonsCount: 18,
+  questionsCount: 208,
   description: 'التبرير والبرهان، التوازي والتعامد، المثلثات المتطابقة، والعلاقات في المثلث في منهج أول ثانوي مسارات.',
   color: '#1A1A1A',
   units: [
     {
       id: 'math-u1',
       subjectId: 'math-1',
-      title: 'الوحدة الأولى: التبرير والبرهان',
+      title: 'الفصل الأول · التبرير والبرهان',
       order: 1,
-      description: 'التبرير الاستقرائي، التخمين، المنطق والعبارات الشرطية، والبرهان الجبري.',
+      description: 'من الأنماط والتخمين والمنطق إلى البراهين الجبرية وإثبات علاقات القطع المستقيمة والزوايا.',
       lessons: [
-        {
+        // Progress and bookmarks use the original lesson IDs, independently of display order.
+        chapterLesson(induction, {
           id: 'math-u1-l1',
           subjectId: 'math-1',
           unitId: 'math-u1',
@@ -32,15 +40,6 @@ export const MATH_SUBJECT: Subject = {
           videoStatus: 'verified',
           verified: true,
           concept: 'التبرير الاستقرائي هو تبرير تستعمل فيه أمثلة محددة للوصول إلى نتيجة أو تخمين.',
-          summaryContent: `**مفهوم التبرير الاستقرائي:**
-يعتمد التبرير الاستقرائي على مشاهدة أنماط محددة لتخمين القاعدة العامة.
-• **التخمين (Conjecture):** عبارة نهائية نتوصل إليها باستعمال التبرير الاستقرائي.
-• **المثال المضاد (Counterexample):** مثال واحد يكفي لإثبات أن التخمين ليس صحيحاً دائماً.
-
-**خطوات التبرير الاستقرائي:**
-1. البحث عن نمط في أمثلة متعددة.
-2. صياغة تخمين منطقي بناءً على هذا النمط.
-3. اختبار التخمين أو البحث عن مثال مضاد ينفيه.`,
           learningObjectives: [
             'التمييز بين التبرير الاستقرائي والأنماط العددية والهندسية.',
             'صياغة تخمينات رياضية صحيحة بناءً على معطيات محددة.',
@@ -157,14 +156,33 @@ export const MATH_SUBJECT: Subject = {
               difficulty: 'easy'
             }
           ]
-        },
-        {
+        }),
+        chapterLesson(logic, {
+          id: 'math-u1-logic',
+          subjectId: 'math-1',
+          unitId: 'math-u1',
+          title: 'المنطق',
+          titleEn: 'Logic',
+          order: 2,
+          duration: '28 دقيقة',
+          videoUrl: 'https://www.youtube.com/watch?v=0Q5cziu2LOY',
+          teacherName: 'أ. أحمد الفديد / عين دروس',
+          channelName: 'عين دروس',
+          videoStatus: 'verified',
+          verified: true,
+          concept: 'تتحدد قيمة صواب العبارة المركبة من قيم صواب أجزائها والرابط المستعمل بينها.',
+          learningObjectives: ['تحديد قيمة صواب الوصل والفصل.', 'نفي العبارات الكلية والوجودية.', 'ربط المنطق بعمليات المجموعات.'],
+          keyTakeaways: ['يتطلب الوصل صواب الطرفين، ويكفي للفصل صواب أحدهما.', 'عند نفي عبارة تشمل جميع العناصر، ابحث عن استثناء واحد.'],
+          flashcards: [],
+          questions: [],
+        }),
+        chapterLesson(conditional, {
           id: 'math-u1-l2',
           subjectId: 'math-1',
           unitId: 'math-u1',
-          title: 'المنطق والعبارات الشرطية',
-          titleEn: 'Logic and Conditional Statements',
-          order: 2,
+          title: 'العبارات الشرطية',
+          titleEn: 'Conditional Statements',
+          order: 3,
           duration: '25 دقيقة',
           videoUrl: 'https://www.youtube.com/watch?v=0Q5cziu2LOY',
           teacherName: 'أ. أحمد الفديد / عين دروس',
@@ -172,15 +190,6 @@ export const MATH_SUBJECT: Subject = {
           videoStatus: 'verified',
           verified: true,
           concept: 'العبارة المنطقية تكون إما صائبة (T) أو خاطئة (F). والعبارة الشرطية تكتب على صورة: إذا كان p فإن q.',
-          summaryContent: `**جدول الصواب للعبارات الشرطية:**
-تكتب العبارة الشرطية بالتعبير (p ← q) حيث p الفرض و q النتيجة.
-• العبارة الشرطية تكون **خاطئة (F)** في حالة واحدة فقط: عندما يكون الفرض (p) صائباً والنتيجة (q) خاطئة.
-
-**العبارات الشرطية المرتبطة:**
-1. **العكس:** تبديل الفرض بالنتيجة (q ← p).
-2. **المعكوس:** نفي الفرض ونفي النتيجة (~p ← ~q).
-3. **المعاكس الإيجابي:** نفي العكس (~q ← ~p).
-• العبارة الشرطية ومعاكسها الإيجابي متكافئان منطقياً دائماً.`,
           learningObjectives: [
             'تعيين قيم الصواب لعبارات الوصل والفصل والعبارات الشرطية.',
             'كتابة العكس والمعكوس والمعاكس الإيجابي للعبارة الشرطية.',
@@ -191,12 +200,7 @@ export const MATH_SUBJECT: Subject = {
             'العبارة الشرطية تتكافئ منطقياً مع المعاكس الإيجابي.',
             'العكس يتكافئ منطقياً مع المعكوس.'
           ],
-          keyToMemorize: [
-            'p ← q : العبارة الشرطية',
-            'q ← p : العكس',
-            '~p ← ~q : المعكوس',
-            '~q ← ~p : المعاكس الإيجابي'
-          ],
+          keyToMemorize: conditional.summary,
           examNotes: [
             'سؤال كلاسيكي في الاختبارات: اختر العبارة المتكافئة منطقياً مع العبارة الشرطية → الإجابة هي "المعاكس الإيجابي".'
           ],
@@ -206,7 +210,7 @@ export const MATH_SUBJECT: Subject = {
               subjectId: 'math-1',
               unitId: 'math-u1',
               lessonId: 'math-u1-l2',
-              question: 'متى تكون العبارة الشرطية (p ← q) خاطئة؟',
+              question: `متى تكون العبارة الشرطية ${math('p → q')} خاطئة؟`,
               answer: 'عندما يكون الفرض (p) صائباً (T) والنتيجة (q) خاطئة (F).',
               tag: 'جدول الصواب'
             },
@@ -215,8 +219,8 @@ export const MATH_SUBJECT: Subject = {
               subjectId: 'math-1',
               unitId: 'math-u1',
               lessonId: 'math-u1-l2',
-              question: 'ما هو المعاكس الإيجابي للعبارة p ← q؟',
-              answer: 'نفي النتيجة يؤدي إلى نفي الفرض: ~q ← ~p.',
+              question: `ما هو المعاكس الإيجابي للعبارة ${math('p → q')}؟`,
+              answer: `نفي النتيجة يؤدي إلى نفي الفرض ${math('~q → ~p')}.`,
               tag: 'العبارات المرتبطة'
             }
           ],
@@ -262,103 +266,12 @@ export const MATH_SUBJECT: Subject = {
               difficulty: 'medium'
             }
           ]
-        },
-        {
-          id: 'math-u1-l3',
-          subjectId: 'math-1',
-          unitId: 'math-u1',
-          title: 'البرهان الجبري والبرهان الهندسي',
-          titleEn: 'Algebraic and Geometric Proof',
-          order: 3,
-          duration: '22 دقيقة',
-          videoUrl: 'https://www.youtube.com/watch?v=5u9BQj2SczE',
-          teacherName: 'أ. أحمد الفديد / عين دروس',
-          channelName: 'عين دروس',
-          videoStatus: 'verified',
-          verified: true,
-          concept: 'البرهان الجبري هو برهان يتكون من سلسلة عبارات جبرية يبرر كل منها بخاصية معينة.',
-          summaryContent: `**خصائص المساواة للأعداد الحقيقية:**
-• **خاصية الانعكاس:** a = a
-• **خاصية التماثل:** إذا كان a = b فإن b = a
-• **خاصية التعدي:** إذا كان a = b و b = c فإن a = c
-• **خاصية التعويض:** إذا كان a = b فيمكن كتابة b مكان a في أي معادلة.
-• **خاصية التوزيع:** a(b + c) = ab + ac`,
-          learningObjectives: [
-            'استخدام خصائص الأعداد الحقيقية لتبرير خطوات حل المعادلات.',
-            'كتابة براهين جبرية ذات عمودين.',
-            'توظيف خصائص التطابق والمساواة في الهندسة.'
-          ],
-          keyTakeaways: [
-            'استعمال خصائص الجبر يبرر كل خطوة في حل المعادلة.',
-            'خصائص القطع المستقيم والزوايا تتشابه تماماً مع خصائص الأعداد الحقيقية.'
-          ],
-          flashcards: [
-            {
-              id: 'fc-m3-1',
-              subjectId: 'math-1',
-              unitId: 'math-u1',
-              lessonId: 'math-u1-l3',
-              question: 'ما هي خاصية التعدي للمساواة؟',
-              answer: 'إذا كان a = b و b = c، فإن a = c.',
-              tag: 'خصائص المساواة'
-            }
-          ],
-          questions: [
-            {
-              id: 'q-m1-l3-1',
-              subjectId: 'math-1',
-              unitId: 'math-u1',
-              lessonId: 'math-u1-l3',
-              question: 'الخاصية المبررة للعبارة: "إذا كان x = 5، فإن 5 = x" هي خاصية:',
-              type: 'mcq',
-              options: ['الانعكاس', 'التماثل', 'التعدي', 'التعويض'],
-              correctAnswer: 1,
-              explanation: 'تبديل طرفي المساواة يعبر عن خاصية التماثل للمساواة.',
-              difficulty: 'easy'
-            },
-            {
-              id: 'q-extra-math-1-math-u1-i0ou-1',
-              subjectId: 'math-1',
-              unitId: 'math-u1',
-              lessonId: 'math-u1',
-              question: 'التبرير الذي يستعمل حقائق وقواعد وتعاريف للوصول إلى نتائج منطقية يُسمى:',
-              type: 'mcq',
-              options: ['تبريراً استنتاجياً', 'تبريراً استقرائياً', 'تخميناً', 'مثالاً مضاداً'],
-              correctAnswer: 0,
-              explanation: 'التبرير الاستنتاجي يعتمد على القوانين والمبرهنات والحقائق الثابتة للانتقال من العام إلى الخاص.',
-              difficulty: 'easy'
-            },
-            {
-              id: 'q-extra-math-1-math-u1-i0ou-2',
-              subjectId: 'math-1',
-              unitId: 'math-u1',
-              lessonId: 'math-u1',
-              question: 'قانون الفصل المنطقي ينص على أنه إذا كانت العبارة الشرطية p → q صائبة، وكان الفرض p صائباً، فإن:',
-              type: 'mcq',
-              options: ['النتيجة q صائبة أيضاً', 'النتيجة q خاطئة', 'العبارة غير محددة', 'المعاكس صائب'],
-              correctAnswer: 0,
-              explanation: 'وفق قانون الفصل المنطقي (Law of Detachment)، ثبوت الفرض يقتضي حتماً ثبوت النتيجة.',
-              difficulty: 'medium'
-            },
-            {
-              id: 'q-bank-math-1-wj9-3',
-              subjectId: 'math-1',
-              unitId: 'u1',
-              lessonId: 'l1',
-              question: 'حالة تطابق المثلثات التي تعتمد على زاويتين والضلع المحصور بينهما تُرمز بـ:',
-              type: 'mcq',
-              options: ['ASA', 'AAS', 'SAS', 'SSS'],
-              correctAnswer: 0,
-              explanation: 'رمز ASA يعني (Angle-Side-Angle) أي زاويتان والضلع الواصل بين رأسيهما.',
-              difficulty: 'easy'
-            }
-          ]
-        },
-        {
+        }),
+        chapterLesson(deduction, {
           id: 'math-u1-l4',
           subjectId: 'math-1',
           unitId: 'math-u1',
-          title: 'التبرير الاستنتاجي (قانون الفصل والقياس)',
+          title: 'التبرير الاستنتاجي',
           titleEn: 'Deductive Reasoning',
           order: 4,
           duration: '22 دقيقة',
@@ -368,9 +281,6 @@ export const MATH_SUBJECT: Subject = {
           videoStatus: 'verified',
           verified: true,
           concept: 'التبرير الاستنتاجي يستعمل حقائق وقواعد وتعاريف للوصول إلى نتائج منطقية.',
-          summaryContent: `**قوانين التبرير الاستنتاجي:**
-1. **قانون الفصل المنطقي:** إذا كانت العبارة الشرطية p ← q صائبة وكان الفرض p صائباً، فإن النتيجة q صائبة أيضاً.
-2. **قانون القياس المنطقي:** إذا كانت العبارتان p ← q و q ← r صائبتين، فإن العبارة الشرطية p ← r صائبة أيضاً.`,
           learningObjectives: [
             'التمييز بين التبرير الاستقرائي والتبرير الاستنتاجي.',
             'تطبيق قانون الفصل المنطقي للوصول لنتائج صائبة.',
@@ -387,7 +297,7 @@ export const MATH_SUBJECT: Subject = {
               unitId: 'math-u1',
               lessonId: 'math-u1-l4',
               question: 'ما هو قانون القياس المنطقي؟',
-              answer: 'إذا كان p ← q و q ← r صائبتين، فإن p ← r صائبة بالضرورة.',
+              answer: deduction.definitions['قانون القياس المنطقي'],
               tag: 'قوانين المنطق'
             }
           ],
@@ -421,8 +331,8 @@ export const MATH_SUBJECT: Subject = {
               difficulty: 'easy'
             }
           ]
-        },
-        {
+        }),
+        chapterLesson(axioms, {
           id: 'math-u1-l5',
           subjectId: 'math-1',
           unitId: 'math-u1',
@@ -436,11 +346,6 @@ export const MATH_SUBJECT: Subject = {
           videoStatus: 'verified',
           verified: true,
           concept: 'المسلمة هي عبارة تقبل على أنها صحيحة دون برهان، وتعد أساس البراهين الهندسية.',
-          summaryContent: `**أهم مسلمات النقاط والمستقيمات والمستويات:**
-• أي نقطتين يمر بهما مستقيم واحد فقط.
-• أي ثلاث نقاط لا تقع على استقامة واحدة يمر بها مستوى واحد فقط.
-• يتقاطع المستقيمان في نقطة واحدة فقط.
-• يتقاطع المستويان في مستقيم واحد.`,
           learningObjectives: [
             'التعرف على مسلمات النقاط والمستقيمات والمستويات.',
             'كتابة البرهان الحر على شكل فقرة مترابطة.'
@@ -510,14 +415,99 @@ export const MATH_SUBJECT: Subject = {
               difficulty: 'medium'
             }
           ]
-        },
-        {
+        }),
+        chapterLesson(algebra, {
+          id: 'math-u1-l3',
+          subjectId: 'math-1',
+          unitId: 'math-u1',
+          title: 'البرهان الجبري',
+          titleEn: 'Algebraic Proof',
+          order: 6,
+          duration: '22 دقيقة',
+          videoUrl: 'https://www.youtube.com/watch?v=5u9BQj2SczE',
+          teacherName: 'أ. أحمد الفديد / عين دروس',
+          channelName: 'عين دروس',
+          videoStatus: 'verified',
+          verified: true,
+          concept: 'البرهان الجبري هو برهان يتكون من سلسلة عبارات جبرية يبرر كل منها بخاصية معينة.',
+          learningObjectives: [
+            'استخدام خصائص الأعداد الحقيقية لتبرير خطوات حل المعادلات.',
+            'كتابة براهين جبرية ذات عمودين.',
+            'توظيف خصائص التطابق والمساواة في الهندسة.'
+          ],
+          keyTakeaways: [
+            'استعمال خصائص الجبر يبرر كل خطوة في حل المعادلة.',
+            'يمكن تطبيق خصائص المساواة على أطوال القطع وقياسات الزوايا.'
+          ],
+          flashcards: [
+            {
+              id: 'fc-m3-1',
+              subjectId: 'math-1',
+              unitId: 'math-u1',
+              lessonId: 'math-u1-l3',
+              question: 'ما هي خاصية التعدي للمساواة؟',
+              answer: 'إذا كان a = b و b = c، فإن a = c.',
+              tag: 'خصائص المساواة'
+            }
+          ],
+          questions: [
+            {
+              id: 'q-m1-l3-1',
+              subjectId: 'math-1',
+              unitId: 'math-u1',
+              lessonId: 'math-u1-l3',
+              question: 'الخاصية المبررة للعبارة: "إذا كان x = 5، فإن 5 = x" هي خاصية:',
+              type: 'mcq',
+              options: ['الانعكاس', 'التماثل', 'التعدي', 'التعويض'],
+              correctAnswer: 1,
+              explanation: 'تبديل طرفي المساواة يعبر عن خاصية التماثل للمساواة.',
+              difficulty: 'easy'
+            },
+            {
+              id: 'q-extra-math-1-math-u1-i0ou-1',
+              subjectId: 'math-1',
+              unitId: 'math-u1',
+              lessonId: 'math-u1',
+              question: 'التبرير الذي يستعمل حقائق وقواعد وتعاريف للوصول إلى نتائج منطقية يُسمى:',
+              type: 'mcq',
+              options: ['تبريراً استنتاجياً', 'تبريراً استقرائياً', 'تخميناً', 'مثالاً مضاداً'],
+              correctAnswer: 0,
+              explanation: 'التبرير الاستنتاجي يعتمد على القوانين والمبرهنات والحقائق الثابتة للانتقال من العام إلى الخاص.',
+              difficulty: 'easy'
+            },
+            {
+              id: 'q-extra-math-1-math-u1-i0ou-2',
+              subjectId: 'math-1',
+              unitId: 'math-u1',
+              lessonId: 'math-u1',
+              question: 'قانون الفصل المنطقي ينص على أنه إذا كانت العبارة الشرطية p → q صائبة، وكان الفرض p صائباً، فإن:',
+              type: 'mcq',
+              options: ['النتيجة q صائبة أيضاً', 'النتيجة q خاطئة', 'العبارة غير محددة', 'المعاكس صائب'],
+              correctAnswer: 0,
+              explanation: 'وفق قانون الفصل المنطقي (Law of Detachment)، ثبوت الفرض يقتضي حتماً ثبوت النتيجة.',
+              difficulty: 'medium'
+            },
+            {
+              id: 'q-bank-math-1-wj9-3',
+              subjectId: 'math-1',
+              unitId: 'u1',
+              lessonId: 'l1',
+              question: 'حالة تطابق المثلثات التي تعتمد على زاويتين والضلع المحصور بينهما تُرمز بـ:',
+              type: 'mcq',
+              options: ['ASA', 'AAS', 'SAS', 'SSS'],
+              correctAnswer: 0,
+              explanation: 'رمز ASA يعني (Angle-Side-Angle) أي زاويتان والضلع الواصل بين رأسيهما.',
+              difficulty: 'easy'
+            }
+          ]
+        }),
+        chapterLesson(segments, {
           id: 'math-u1-l6',
           subjectId: 'math-1',
           unitId: 'math-u1',
           title: 'إثبات علاقات بين القطع المستقيمة',
           titleEn: 'Proving Segment Relationships',
-          order: 6,
+          order: 7,
           duration: '21 دقيقة',
           videoUrl: 'https://www.youtube.com/watch?v=5bSc60FL1eY',
           teacherName: 'أ. أحمد الفديد / عين دروس',
@@ -525,9 +515,6 @@ export const MATH_SUBJECT: Subject = {
           videoStatus: 'verified',
           verified: true,
           concept: 'مسلمة جمع أطوال القطع المستقيمة تمكننا من إثبات تطابق القطع وعلاقات التساوي.',
-          summaryContent: `**مسلمة جمع أطوال القطع المستقيمة:**
-إذا كانت النقاط A, B, C على استقامة واحدة وكانت B بين A و C، فإن:
-AB + BC = AC`,
           learningObjectives: [
             'كتابة براهين لإثبات علاقات بين القطع المستقيمة.',
             'تطبيق مسلمة جمع أطوال القطع المستقيمة.'
@@ -608,14 +595,14 @@ AB + BC = AC`,
               difficulty: 'easy'
             }
           ]
-        },
-        {
+        }),
+        chapterLesson(angles, {
           id: 'math-u1-l7',
           subjectId: 'math-1',
           unitId: 'math-u1',
-          title: 'إثبات علاقات بين قياسات الزوايا',
+          title: 'إثبات علاقات بين الزوايا',
           titleEn: 'Proving Angle Relationships',
-          order: 7,
+          order: 8,
           duration: '27 دقيقة',
           videoUrl: 'https://www.youtube.com/watch?v=IsuEiL2yjjg',
           teacherName: 'أ. أحمد الفديد / عين دروس',
@@ -623,10 +610,6 @@ AB + BC = AC`,
           videoStatus: 'verified',
           verified: true,
           concept: 'الزاويتان المتكاملتان مجموعهما 180°، والمتتامتان 90°، والمتقابلتان بالرأس متطابقتان دائماً.',
-          summaryContent: `**نظريات قياسات الزوايا:**
-1. **الزاويتان المتكاملتان:** إذا كانت الزاويتان متجاورتين على خط مستقيم فإنهما متكاملتان (مجموعهما 180°).
-2. **الزاويتان المتتامتان:** إذا شكل ضلعا الزاويتين غير المشتركين زاوية قائمة فإنهما متتامتان (مجموعهما 90°).
-3. **الزاويتان المتقابلتان بالرأس:** كل زاويتين متقابلتين بالرأس متطابقتان.`,
           learningObjectives: [
             'كتابة براهين لإثبات تطابق الزوايا.',
             'حساب قياسات الزوايا المتكاملة والمتتامة والمتقابلة بالرأس.'
@@ -708,7 +691,7 @@ AB + BC = AC`,
               difficulty: 'easy'
             }
           ]
-        }
+        })
       ]
     },
     {

@@ -245,8 +245,8 @@ export const LessonHubView: React.FC<LessonHubViewProps> = ({
             {[
               { id: 'video', label: 'فيديو الشرح', icon: Video },
               { id: 'summary', label: 'الملخص الذكي', icon: FileText },
-              { id: 'questions', label: `الأسئلة (${lesson.questions.length})`, icon: HelpCircle },
-              { id: 'essay', label: 'المقالي', icon: FileText },
+              { id: 'questions', label: `الأسئلة (${practiceQuestions.length})`, icon: HelpCircle },
+              { id: 'essay', label: `المقالي (${lesson.questions.length - practiceQuestions.length})`, icon: FileText },
               { id: 'quiz', label: 'الاختبار', icon: CheckCircle2 },
               { id: 'flashcards', label: `البطاقات (${lesson.flashcards.length})`, icon: Sparkles },
               { id: 'mistakes', label: `أخطائي (${mistakeQuestions.length})`, icon: AlertTriangle }
