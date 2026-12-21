@@ -54,13 +54,19 @@ export function installComplaintRoutes(
     counts.set(ip, count + 1);
     total++;
 
+    let stage = 'configuration';
     try {
       // Keep the same form identity across tabs and never relay query parameters.
       const origin = new URL(process.env.APP_BASE_URL || 'https://itqan-grade-node.onrender.com').origin;
+      stage = 'connection';
       const response = await send('https://formsubmit.co/ajax/' + inbox, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json', Origin: origin, Referer: origin + '/' },
-        redirect: 'error',
+        headers: {
+          'Content-Type': 'application/json', Accept: 'application/json',
+          'User-Agent': 'Itqan/1.0 (+' + origin + ')',
+          Origin: origin, Referer: origin + '/',
+        },
+        redirect: 'manual',
         signal: AbortSignal.timeout(45_000),
         body: JSON.stringify({
           _subject: 'إتقان | ' + report.topic,
@@ -72,8 +78,11 @@ export function installComplaintRoutes(
           ...(report.email ? {email: report.email} : {}),
         }),
       });
+      stage = 'HTTP ' + response.status;
+      if (response.headers.get('cf-mitigated') === 'challenge') stage += ' challenge';
       if (!response.ok) throw new Error();
       const data = await response.json();
+      stage += ' rejected';
       if (data.success === true || data.success === 'true') {
         res.json({status: 'accepted'});
         return;
@@ -84,8 +93,11 @@ export function installComplaintRoutes(
         return;
       }
       throw new Error();
-    } catch {
-      // The provider URL, a thrown fetch error or response could reveal private data.
+    } catch (error) {
+      // Do not log the provider URL, raw errors, submission or provider response.
+      const cause = error instanceof Error ? error.cause as {code?: string} : undefined;
+      const code = cause?.code && /^[A-Z_0-9]{2,40}$/.test(cause.code) ? cause.code : '';
+      console.warn('Complaint forwarding failed', stage, code);
       res.status(502).json({error: 'تعذّر تأكيد إرسال الشكوى. احتفظنا بالنص هنا لتعيد المحاولة.'});
     }
   });
