@@ -95,7 +95,8 @@ try {
     notifications.push(route.request().postDataJSON());
     referrers.push(await route.request().headerValue('referer'));
    }
-   return route.fulfill({headers: {'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Content-Type'},json:{success:width===1440?'true':'false'}});
+   const retry = route.request().method() === 'POST' && width === 1440 && notifications.length === 1;
+   return route.fulfill({status:retry ? 503 : 200,headers: {'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Content-Type'},json:{success:width===1440?'true':'false'}});
   });
   await page.route('**/api/complaints', route => {
    submissions.push(route.request().postDataJSON());
@@ -114,11 +115,12 @@ try {
   await submit.click();
   await dialog.getByText(/استلمنا شكواك/).waitFor();
   await dialog.getByText('ITQ-FORMTEST01').waitFor();
-  for(let i=0; !receipts.length && i<50; i++) await page.waitForTimeout(50);
+  for(let i=0; !receipts.length && i<200; i++) await page.waitForTimeout(50);
   assert.deepEqual(receipts, [{receipt:'test-receipt',accepted:width===1440}]);
   assert.equal(notifications[0]._subject,'إتقان | مشكلة تقنية | ITQ-FORMTEST01');
-  assert.deepEqual(referrers, [base + '/']);
-  assert.equal(notifications.length,1);
+  assert.equal(notifications.length, width === 1440 ? 2 : 1);
+  assert(referrers.every(referrer => referrer === base + '/'));
+  if (width === 1440) assert.deepEqual(notifications[0], notifications[1]);
   assert.equal(notifications[0]['الصفحة'],'الرئيسية');
   assert.equal(notifications[0].email,undefined);
   assert.equal(submissions.length,2);
