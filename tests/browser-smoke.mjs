@@ -84,8 +84,12 @@ try {
   assert.equal(await page.getByText('خمس أسئلة. فكرة أوضح.').count(),0);
   const submissions = [];
   const notifications = [];
-  await page.route('https://formsubmit.co/ajax/**', route => {
-   if (route.request().method() === 'POST') notifications.push(route.request().postDataJSON());
+  const referrers = [];
+  await page.route('https://formsubmit.co/ajax/**', async route => {
+   if (route.request().method() === 'POST') {
+    notifications.push(route.request().postDataJSON());
+    referrers.push(await route.request().headerValue('referer'));
+   }
    return route.fulfill({headers: {'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Content-Type'},json:{success:'true'}});
   });
   await page.route('**/api/complaints', route => {
@@ -105,6 +109,7 @@ try {
   await submit.click();
   await dialog.getByText(/استلمنا شكواك/).waitFor();
   await page.waitForTimeout(350);
+  assert.deepEqual(referrers, [base + '/']);
   assert.equal(notifications.length,1);
   assert.equal(notifications[0]['الصفحة'],'الرئيسية');
   assert.equal(notifications[0].email,undefined);
