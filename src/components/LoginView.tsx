@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { UserAccount } from '../config/subscriptionConfig';
-import { Brand, LearningSculpture, GoogleIcon } from './Brand';
+import { Brand, GoogleIcon } from './Brand';
 import {
   ArrowRight,
   ArrowUpLeft,
@@ -13,6 +13,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 interface Props {
+  onComplaint: () => void;
   user: UserAccount;
   onNavigateHome: () => void;
   onNavigateAccount: () => void;
@@ -63,8 +64,6 @@ export function LoginView(p: Props) {
     <div className="auth-page">
       <section className="auth-visual">
         <Brand />
-        <span className="auth-kicker">MAKE ROOM FOR WHAT YOU CAN BECOME.</span>
-        <LearningSculpture />
         <div className="auth-promise">
           <span className="eyebrow light">المعرفة تبني أكثر من درجة</span>
           <h2>
@@ -78,7 +77,6 @@ export function LoginView(p: Props) {
             كلها في مساحة تساعدك تكمل.
           </p>
         </div>
-        <span className="auth-index">ITQAN / FIRST SECONDARY</span>
       </section>
       <section className="auth-form-wrap">
         <button className="auth-back" onClick={p.onNavigateHome}>
@@ -261,7 +259,7 @@ export function LoginView(p: Props) {
               </div>
             </>
           )}
-          <div className="auth-fine">تعلّم على وتيرتك. كل يوم خطوة جديدة.</div>
+          <button type="button" className="auth-link" onClick={p.onComplaint}>الشكاوى والإبلاغ عن مشكلة</button>
         </div>
       </section>
     </div>

@@ -3,15 +3,17 @@ import { Subject, SearchResultItem } from '../types';
 import { UserAccount } from '../config/subscriptionConfig';
 import { useAuth } from '../context/AuthContext';
 import { Brand } from './Brand';
-import { Search, Flame, ArrowUpLeft, Sparkles, User, X } from 'lucide-react';
+import { MessageSquareWarning, Search, Flame, ArrowUpLeft, LockKeyhole, User, X } from 'lucide-react';
 interface NavbarProps {
+  motionButton: React.ReactNode;
+  onComplaint: () => void;
   activeTab: string;
   setActiveTab: (s: string) => void;
   subjects: Subject[];
   streakDays: number;
   user: UserAccount;
   onSelectSearchResult: (s: SearchResultItem) => void;
-  onOpenAiTutor?: () => void;
+  canStudy: boolean;
   onOpenPricing: () => void;
   onOpenAccount: () => void;
   onOpenLogin: () => void;
@@ -19,7 +21,7 @@ interface NavbarProps {
 export function Navbar(p: NavbarProps) {
   const { firebaseUser } = useAuth();
   const [search, setSearch] = useState('');
-  const results = search.trim()
+  const results = p.canStudy && search.trim()
     ? p.subjects
         .flatMap((s) =>
           s.units.flatMap((u) =>
@@ -40,10 +42,6 @@ export function Navbar(p: NavbarProps) {
         )
         .slice(0, 7)
     : [];
-  const openSearchResult = (result: SearchResultItem) => {
-    p.onSelectSearchResult(result);
-    setSearch('');
-  };
   const links = [
     ['home', 'الرئيسية'],
     ['subjects', 'المواد'],
@@ -66,28 +64,26 @@ export function Navbar(p: NavbarProps) {
           <Search size={17} />
           <input
             aria-label="البحث عن درس"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Escape') setSearch('');
-              if (event.key === 'Enter' && results[0]) {
-                openSearchResult(results[0]);
-              }
-            }}
+            value={p.canStudy ? search : ''}
+            onClick={() => { if (!p.canStudy) p.onOpenPricing(); }}
+            onChange={(e) => p.canStudy ? setSearch(e.target.value) : p.onOpenPricing()}
             placeholder="فكرة، درس، أو مادة..."
           />
-          {search.trim() && (
+          {p.canStudy && search && (
             <button aria-label="مسح البحث" onClick={() => setSearch('')}>
               <X size={15} />
             </button>
           )}
-          {search.trim() && (
+          {p.canStudy && search && (
             <div className="search-results">
               {results.length ? (
                 results.map((r) => (
                   <button
                     key={r.id}
-                    onClick={() => openSearchResult(r)}
+                    onClick={() => {
+                      p.onSelectSearchResult(r);
+                      setSearch('');
+                    }}
                   >
                     <strong>{r.title}</strong>
                     <small>{r.subtitle}</small>
@@ -100,6 +96,7 @@ export function Navbar(p: NavbarProps) {
           )}
         </div>
         <div className="nav-tools">
+          {p.motionButton}
           <span
             className={`nav-streak ${p.streakDays ? 'is-active' : ''}`}
             title="يزيد بحل سؤال، مرة واحدة يومياً بتوقيت الرياض"
@@ -107,9 +104,9 @@ export function Navbar(p: NavbarProps) {
             <Flame size={17} />
             {p.streakDays}
           </span>
-          <button className="tutor-nav" aria-label="المعلم الذكي" onClick={p.onOpenAiTutor}>
-            <Sparkles size={16} />
-            <span>المعلم الذكي</span>
+          <button className="tutor-nav" type="button" aria-label="المعلم الذكي مقفل" disabled>
+            <LockKeyhole size={16} />
+            <span>المعلم الذكي مقفل</span>
           </button>
           <button
             className="nav-login"
@@ -135,6 +132,9 @@ export function Navbar(p: NavbarProps) {
             </button>
           ))}
         </nav>
+        <button className="nav-complaint" onClick={p.onComplaint}>
+          <MessageSquareWarning size={15} /> الشكاوى
+        </button>
         <button className="nav-upgrade" onClick={p.onOpenPricing}>
           ارتقِ بتجربتك <ArrowUpLeft size={15} />
         </button>

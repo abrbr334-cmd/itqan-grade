@@ -46,22 +46,6 @@ export function Brand({ compact = false }: { compact?: boolean }) {
     </span>
   );
 }
-export function LearningSculpture() {
-  return (
-    <div className="learning-sculpture" aria-hidden="true">
-      <div className="sculpture-grid" />
-      <div className="orbit orbit-one" />
-      <div className="orbit orbit-two" />
-      <div className="orbit orbit-three" />
-      <div className="sculpture-core">
-        <BrandMark />
-      </div>
-      <span className="orbit-chip chip-top">فهم أعمق</span>
-      <span className="orbit-chip chip-bottom">خطوة كل يوم</span>
-      <span className="sculpture-coordinate">01 / LEARN WITH PURPOSE</span>
-    </div>
-  );
-}
 export function GoogleIcon() {
   return (
     <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">

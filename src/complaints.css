@@ -1,0 +1,94 @@
+.nav-complaint {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 7px;
+  margin-inline-start: auto;
+  margin-inline-end: 14px;
+  padding-block: 10px;
+  color: #cce6df;
+  font-size: 12px;
+}
+.nav-complaint:hover { color: white; }
+@media (max-width: 767px) {
+  .nav-complaint { font-size: 10px; gap: 4px; margin-inline-end: 0; }
+  .nav-bottom { gap: 10px; }
+  .nav-bottom nav { gap: 14px; }
+}
+body:has(.complaint[open]) { overflow: hidden; }
+.complaint {
+  width: min(480px, calc(100% - 28px));
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 19px;
+  background: #fbfdf9;
+  box-shadow: 0 24px 80px #071f2670;
+  color: var(--ink);
+  text-align: start;
+}
+.complaint[open] { animation: dialog-reveal .22s ease-out; }
+.complaint::backdrop { background: #061f26aa; }
+.complaint header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 24px;
+  color: white;
+  background: linear-gradient(125deg, #22625c, var(--dark));
+}
+.complaint header > svg { color: #ffdfaa; flex-shrink: 0; }
+.complaint h2, .complaint h3 { font-size: 18px; font-weight: 800; }
+.complaint header button {
+  margin-inline-start: auto;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #ffffff44;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.complaint header button:hover { background: #ffffff1a; }
+.complaint form, .complaint-result {
+  display: grid;
+  padding: 22px 26px 26px;
+  gap: 16px;
+}
+.complaint p { font-size: 13px; color: #476660; line-height: 1.85; }
+.complaint label { display: grid; gap: 7px; font-size: 13px; font-weight: 700; }
+.complaint :is(select, textarea, input:not([hidden])) {
+  width: 100%;
+  border: 1px solid #bdcfc9;
+  border-radius: 9px;
+  background: white;
+  font-size: 14px;
+  font-weight: 500;
+  padding: 10px 12px;
+  line-height: 1.7;
+  color: var(--ink);
+}
+.complaint :is(select, textarea, input):focus { outline: 2px solid #26746e; outline-offset: 1px; }
+.complaint textarea { resize: vertical; min-height: 86px; }
+.complaint ::placeholder { color: #627875; }
+.complaint .complaint-note { font-size: 12px; }
+.complaint [role="alert"] { color: #963927; }
+.complaint .btn-dark { gap: 10px; font-size: 14px; }
+.complaint-result { padding-block: 42px; justify-items: center; text-align: center; }
+.complaint-result svg { color: #23756b; }
+.complaint-result button { min-width: 135px; }
+@media (max-width: 540px) {
+  .complaint header { padding: 14px 16px; }
+  .complaint h2 { font-size: 15px; }
+  .complaint form { padding: 16px; gap: 12px; }
+  .complaint :is(select, textarea, input:not([hidden])) { font-size: 16px; }
+}
+.support-inbox { margin: 0 0 18px; }
+.support-inbox summary { display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 800; }
+.support-inbox article { margin-top: 18px; border-top: 1px solid var(--line); padding: 16px 0; }
+.support-inbox h3 { font-weight: 700; }
+.support-inbox time { font-size: 12px; color: var(--muted); }
+.support-inbox p { overflow-wrap: anywhere; white-space: pre-wrap; font-size: 14px; margin: 10px 0; }

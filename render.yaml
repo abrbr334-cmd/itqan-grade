@@ -1,0 +1,54 @@
+# New isolated service name avoids taking over the existing itqan-grade service.
+# To update an existing service, use the commands in docs/DEPLOY-AR.md.
+services:
+  - type: web
+    name: itqan-gumroad-staging
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run lint && npm test && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeployTrigger: 'off'
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: '22'
+      - key: PAYMENTS_MODE
+        value: test
+      - key: GUMROAD_LIVE_APPROVED
+        value: 'false'
+      - key: GUMROAD_TESTS_PASSED
+        value: 'false'
+      - key: GUMROAD_MERCHANT_ELIGIBLE
+        value: 'false'
+      - key: GUMROAD_WEBHOOK_SECRET
+        generateValue: true
+      - key: FIREBASE_SERVICE_ACCOUNT_JSON
+        sync: false
+      - key: FIREBASE_PROJECT_ID
+        sync: false
+      - key: FIREBASE_DATABASE_ID
+        sync: false
+      - key: BILLING_TEST_UIDS
+        sync: false
+      - key: GUMROAD_ACCESS_TOKEN
+        sync: false
+      - key: GUMROAD_SELLER_ID
+        sync: false
+      - key: GUMROAD_STANDARD_PRODUCT_ID
+        sync: false
+      - key: GUMROAD_STANDARD_URL
+        sync: false
+      - key: GUMROAD_PLUS_PRODUCT_ID
+        sync: false
+      - key: GUMROAD_PLUS_URL
+        sync: false
+      - key: GUMROAD_PRO_PRODUCT_ID
+        sync: false
+      - key: GUMROAD_PRO_URL
+        sync: false
+      - key: APP_BASE_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false

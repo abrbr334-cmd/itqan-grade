@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Subject, Lesson } from '../types';
-import { FileText, ArrowLeft, BookOpen, HelpCircle } from 'lucide-react';
+import { HelpCircle, Search } from 'lucide-react';
+import { GeometryDemo } from './GeometryDemo';
+import { StudyText } from './StudyText';
 
 interface SummariesViewProps {
   subjects: Subject[];
@@ -23,13 +25,22 @@ export const SummariesView: React.FC<SummariesViewProps> = ({
     return l0 ? { subjectId: s0.id, unitId: u0.id, lesson: l0 } : null;
   });
 
+  const [query, setQuery] = useState('');
+  const summary = React.useRef<HTMLDivElement>(null);
   const selectedSubject = subjects.find(s => s.id === selectedSubjectId) || subjects[0];
+
+  const normalize = (s: string) => s.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/[ً-ْ]/g, '')
+    .replace(/[٠-٩]/g, n => String(n.charCodeAt(0) - '٠'.charCodeAt(0))).trim();
+  const search = normalize(query);
+  const units = selectedSubject?.units.map(u => ({
+    ...u, lessons: u.lessons.filter(l => normalize([u.title, l.syllabusCode, l.title].join(' ')).includes(search)),
+  })).filter(u => u.lessons.length) ?? [];
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6 text-right">
       
       {/* Header */}
-      <div className="study-banner text-white p-6 sm:p-8 border space-y-2">
+      <div className="bg-[#1A1A1A] text-white p-6 sm:p-8 border border-[#333333] space-y-2">
         <span className="text-[10px] font-bold uppercase tracking-widest text-[#A19D97] block">
           الملخصات الشاملة
         </span>
@@ -51,6 +62,7 @@ export const SummariesView: React.FC<SummariesViewProps> = ({
               key={s.id}
               onClick={() => {
                 setSelectedSubjectId(s.id);
+                setQuery('');
                 const l0 = s.units[0]?.lessons[0];
                 if (l0) {
                   setSelectedLesson({ subjectId: s.id, unitId: s.units[0].id, lesson: l0 });
@@ -72,13 +84,19 @@ export const SummariesView: React.FC<SummariesViewProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         
         {/* Units & Lessons Directory */}
-        <div className="bg-white border border-[#E5E2DE] p-4 space-y-4 max-h-[600px] overflow-y-auto no-scrollbar">
+        <div className="bg-white border border-[#E5E2DE] p-4 space-y-4 self-start min-w-0 lg:sticky lg:top-40">
           <h3 className="text-xs font-bold uppercase tracking-widest text-[#A19D97] border-b border-[#E5E2DE] pb-2">
             فهرس الدروس ({selectedSubject?.title})
           </h3>
 
-          <div className="space-y-4">
-            {selectedSubject?.units.map((unit) => (
+          <label className="flex items-center gap-2 border p-3 text-sm">
+            <Search size={16} aria-hidden="true" />
+            <input type="search" aria-label="ابحث عن درس أو فصل" placeholder="ابحث عن درس أو فصل" value={query}
+              onChange={event => setQuery(event.target.value)} className="min-w-0 flex-1" />
+          </label>
+          <div key={selectedSubjectId + query} className="space-y-4 max-h-60 lg:max-h-[50vh] overflow-y-auto">
+            {units.length === 0 && <p className="text-sm">لم نجد درسًا بهذا الاسم.</p>}
+            {units.map((unit) => (
               <div key={unit.id} className="space-y-2">
                 <span className="text-xs font-bold text-[#1A1A1A] block">{unit.title}</span>
                 <div className="space-y-1">
@@ -88,18 +106,18 @@ export const SummariesView: React.FC<SummariesViewProps> = ({
                     return (
                       <button
                         key={lesson.id}
-                        onClick={() => setSelectedLesson({
-                          subjectId: selectedSubject.id,
-                          unitId: unit.id,
-                          lesson
-                        })}
+                        aria-current={isSelected ? 'page' : undefined}
+                        onClick={() => {
+                          setSelectedLesson({ subjectId: selectedSubject.id, unitId: unit.id, lesson });
+                          summary.current?.scrollIntoView({ block: 'start' });
+                        }}
                         className={`w-full text-right p-2.5 text-xs transition-colors border ${
                           isSelected
                             ? 'bg-[#1A1A1A] text-white border-[#1A1A1A] font-bold'
                             : 'bg-[#F8F6F3] text-[#4A4744] border-[#E5E2DE] hover:border-[#1A1A1A]'
                         }`}
                       >
-                        {lesson.title}
+                        {lesson.syllabusCode && <bdi dir="ltr">{lesson.syllabusCode} </bdi>}{lesson.title}
                       </button>
                     );
                   })}
@@ -110,7 +128,7 @@ export const SummariesView: React.FC<SummariesViewProps> = ({
         </div>
 
         {/* Selected Lesson Summary Workspace */}
-        <div className="lg:col-span-2 space-y-6">
+        <div ref={summary} className="lg:col-span-2 min-w-0 space-y-6 scroll-mt-40">
           {selectedLesson ? (
             <div className="bg-white border border-[#E5E2DE] p-6 space-y-6">
               
@@ -121,7 +139,7 @@ export const SummariesView: React.FC<SummariesViewProps> = ({
                     ملخص الدرس
                   </span>
                   <h2 className="text-xl font-bold font-serif-arabic text-[#1A1A1A]">
-                    {selectedLesson.lesson.title}
+                    {selectedLesson.lesson.syllabusCode && <bdi dir="ltr">{selectedLesson.lesson.syllabusCode} </bdi>}{selectedLesson.lesson.title}
                   </h2>
                 </div>
 
@@ -150,9 +168,10 @@ export const SummariesView: React.FC<SummariesViewProps> = ({
 
               {/* Summary Content Body */}
               <div className="text-xs sm:text-sm text-[#1A1A1A] leading-loose whitespace-pre-line font-normal">
-                {selectedLesson.lesson.summaryContent}
+                <StudyText text={selectedLesson.lesson.summaryContent} />
               </div>
 
+              <GeometryDemo demo={selectedLesson.lesson.demo} />
               {/* Key Takeaways */}
               <div className="space-y-2 pt-2 border-t border-[#E5E2DE]">
                 <h4 className="text-xs font-bold text-[#1A1A1A]"> أهم النقاط:</h4>

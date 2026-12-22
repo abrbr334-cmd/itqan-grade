@@ -108,7 +108,7 @@ export const StickySidebar: React.FC<StickySidebarProps> = ({
                           )}
                         </div>
                         <div className="flex-1">
-                          <p className="line-clamp-2 leading-snug">{lesson.title}</p>
+                          <p className="line-clamp-2 leading-snug">{lesson.syllabusCode && <bdi dir="ltr">{lesson.syllabusCode} </bdi>}{lesson.title}</p>
                           <span
                             className={`text-[9px] block mt-0.5 uppercase tracking-wider ${
                               isLessonActive ? 'text-[#D0CCC7]' : 'text-[#A19D97]'

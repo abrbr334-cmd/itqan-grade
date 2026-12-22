@@ -95,11 +95,9 @@ export function SubjectDetailView(p: Props) {
                         <Play size={15} />
                       )}
                     </span>
-                    <span className="lesson-index">
-                      {String(j + 1).padStart(2, '0')}
-                    </span>
+                    {s.id !== 'math-1' && <span className="lesson-index">{String(j + 1).padStart(2, '0')}</span>}
                     <div>
-                      <h3>{l.title}</h3>
+                      <h3>{l.syllabusCode && <bdi dir="ltr" className="me-1 font-mono text-slate-600">{l.syllabusCode} </bdi>}{l.title}</h3>
                       <p>
                         {l.duration} · {l.questions.length} أسئلة
                       </p>
